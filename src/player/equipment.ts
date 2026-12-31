@@ -79,6 +79,18 @@ export function equipment(){
   const right=glove(hands,.225,-.195,-.41,.39)
   const parcel=box(hands,0xca7539,0,-.24,-.54,.36,.3,.32)
   const strap=box(hands,0x344660,0,-.24,-.54,.058,.305,.325)
+  const passenger=new T.Group()
+  hands.add(passenger)
+  passenger.position.set(0,-.26,-.56)
+  passenger.rotation.z=.16
+  box(passenger,0x234775,.22,0,0,.27,.18,.24)
+  box(passenger,0x12b0ab,-.042,0,0,.31,.2,.25)
+  box(passenger,0xffc948,-.17,0,0,.032,.21,.26)
+  box(passenger,0xb46c42,-.265,.043,0,.18,.175,.18)
+  box(passenger,0x302337,-.34,.035,0,.064,.185,.19)
+  box(passenger,0x12b0ab,-.082,.09,.073,.215,.068,.08)
+  box(passenger,0xb46c42,.044,.094,.073,.074,.056,.063)
+  for(const s of [-1,1])box(passenger,dark,-.268,.13,s*.033,.021,.012,.016)
   const [lamp,scope,stand]=tools.slice(3)
   for(const device of [lamp,scope,stand]){
     device.position.set(.23,-.19,-.55)
@@ -117,7 +129,7 @@ export function equipment(){
   glove(pail,.19,0,.05,.28)
   const trim=tube(hose,metal,-.13,.088,.044)
   const muzzle=new T.Vector3()
-  function pose(slot:number,time:number,spray:boolean,swing:number,carrying:boolean,aspect:number,tier=6){
+  function pose(slot:number,time:number,spray:boolean,swing:number,carrying:boolean,aspect:number,tier=6,rescue=false){
     eye.aspect=aspect
     eye.updateProjectionMatrix()
     tools.forEach((g,i)=>g.visible=i===slot)
@@ -135,7 +147,8 @@ export function equipment(){
     grip.rotation.x=.47-axe.rotation.x
     axe.position.x=.32-.17*swing
     parcel.visible=strap.visible=carrying
-    left.position.y=right.position.y=carrying?-.16:-.195
+    passenger.visible=rescue
+    left.position.y=right.position.y=carrying?-.16:rescue?-.235:-.195
     if(tier===0)return muzzle.set(0,-.08,-.19)
     if(tier===3)return muzzle.set(.11,-.15,-.72)
     if(tier<3)return muzzle.set(.17,-.16,-.72)

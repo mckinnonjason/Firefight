@@ -15,25 +15,85 @@ export function district(box:Box,cone:Box,sign:Sign){
     for(let x=-63;x<66;x+=5)if(Math.abs(Math.abs(x)-29)>5)box(x,.024,z,2.5,.01,.17,'#ffcd5d')
     for(const s of [-1,1])box(0,.022,z+4.1*s,132,.01,.11,white)
   }
+  for(const side of [-1,1]){
+    for(const start of [-65,-26,26]){
+      const length=start===-26?40:39
+      box(side*34.65,.035,start+length/2,2.25,.095,length,'#c1c2ba')
+      for(let z=start;z<start+length;z+=3)box(side*34.65,.085,z,2.24,.012,.032,'#888f91')
+    }
+    for(const z of [-32,20]){
+      const intersection=29*side
+      for(const s of [-1,1]){
+        for(let u=-3;u<=3;u++){
+          box(intersection+u,.036,z+s*5.3,.51,.018,1.4,white)
+          box(intersection+s*5.3,.036,z+u,1.4,.018,.51,white)
+        }
+      }
+      box(intersection+side*6.4,1.22,z+6.2,.12,2.44,.12,navy)
+      box(intersection+side*6.4,2.45,z+6.2,3.8,.72,.12,'#056157')
+      sign(z===20?'CEDAR AVE':'RIDGE RD',intersection+side*6.4,2.45,z+6.28,3.25,.52)
+    }
+    for(const z of [-52,-11,9,36,55]){
+      const x=side*34.4
+      box(x,.53,z,.39,.9,.38,red)
+      box(x,.18,z,.56,.2,.56,navy)
+      box(x,.7,z,.71,.24,.26,red)
+      box(x,.95,z,.5,.15,.5,'#efab33')
+      box(x,1.09,z,.24,.15,.24,red)
+    }
+  }
   for(const {x,z,w,d,h,color} of houses){
     const front=z+d/2
-    box(x,h/2,z,w,h,d,color)
     box(x,h,z,w+.65,.48,d+.6,navy)
-    box(x,.35,z,w+.2,.7,d+.2,navy)
-    box(x,1.45,front,2.1,2.9,.28,navy)
-    box(x,1.33,front+.16,1.7,2.66,.1,red)
-    box(x,2,front+.23,1.3,.84,.08,glass)
+    if(x===44&&z===3){
+      // Cedar Row has an open doorway and a furnished interior.
+      box(x,h/2,z-d/2,w,h,.32,color)
+      box(x,.01,z,w,.06,d,'#bb8e66')
+      box(x,.06,z,4,.04,5,'#3b7593')
+      box(x,h-.36,z,3,.08,.6,'#fffbd4')
+      box(x,4.3,front,4,1.4,.34,color)
+      box(x,3.66,front+.2,4,.24,.88,red)
+      sign('12',x,4.35,front+.2,2.8,.72)
+      for(const s of [-1,1]){
+        box(x+s*w/2,h/2,z,.3,h,d,color)
+        box(x+s*4.4,h/2,front,5.25,h,.34,color)
+        box(x+s*1.75,1.75,front,.2,3.5,.5,navy)
+        box(x+s*4.5,.35,front,5.2,.7,.46,navy)
+      }
+      box(39,.39,2,1.45,.72,4,'#465977')
+      box(38.48,.95,2,.48,1.13,4,'#465977')
+      for(const p of [1,2,3])box(39,.8,p,1.15,.18,.96,'#819aa9')
+      box(49,.65,2,1.6,1.3,4,'#956648')
+      box(49,1.34,2,1.7,.12,4.1,white)
+      box(44,2.4,-1.78,3,1.8,.18,navy)
+      box(44,2.4,-1.66,2.65,1.46,.1,glass)
+    }else{
+      box(x,h/2,z,w,h,d,color)
+      box(x,.35,z,w+.2,.7,d+.2,navy)
+      box(x,1.45,front,2.1,2.9,.28,navy)
+      box(x,1.33,front+.16,1.7,2.66,.1,red)
+      box(x,2,front+.23,1.3,.84,.08,glass)
+    }
     for(let y=2.3;y<h-1;y+=3)for(let dx=3.6;dx<w/2-1;dx+=3.8)for(const s of [-1,1]){
-      box(x+dx*s,y,front,2.4,2,.2,white)
-      box(x+dx*s,y,front+.12,2.12,1.75,.08,glass)
-      box(x+dx*s,y,front+.19,.1,1.8,.04,white)
-      box(x+dx*s,y,z-d/2,2.4,2,.2,glass)
+      box(x+dx*s,y,front+.13,2.4,2,.2,white)
+      box(x+dx*s,y,front+.25,2.12,1.75,.08,glass)
+      box(x+dx*s,y,front+.32,.1,1.8,.04,white)
+      box(x+dx*s,y,z-d/2,2.4,2,.2,navy)
+      box(x+dx*s,y,z-d/2-.12,2.16,1.8,.08,glass)
+      box(x+dx*s,y-1,z-d/2-.1,2.55,.14,.42,white)
     }
     for(const s of [-1,1]){
       box(x+s*w/2,h*.53,z,.1,1.8,d*.72,glass)
       box(x+s*w/2,h*.53-1,z,.4,.2,d*.76,white)
     }
     box(x+w*.25,h+.55,z,2.8,1,2.4,'#91a5aa')
+    for(let i=-2;i<3;i++)box(x+w*.25+i*.46,h+.61,z+1.21,.28,.47,.06,navy)
+    for(const s of [-1,1]){
+      box(x+s*(w*.5-.22),h/2,front+.17,.38,h,.26,white)
+      box(x+s*(w*.5-.22),h/2,z-d*.5-.12,.38,h,.24,white)
+      box(x+s*(w*.5-1.6),.39,front+.91,2.2,.78,1.04,'#267462')
+      box(x+s*(w*.5-1.6),.81,front+.91,2.11,.14,.92,'#599c53')
+    }
   }
   for(const [i,{x,z}] of woods.entries()){
     const h=8+Math.sin(i*3)*2

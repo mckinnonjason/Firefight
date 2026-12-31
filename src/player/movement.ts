@@ -21,6 +21,21 @@ export function movement(pos:Vector3){
         const pad=.68
         if(x<=b.left-pad||x>=b.right+pad||z<=b.back-pad||z>=b.front+pad)continue
         if(feet>=b.top-.001)continue
+        if(b===buildings[roofs.length] && feet<2.1){
+          const inside=(axis==='x'?pos.z<8.68:last<8.68) &&
+            (axis==='x'?last>37.5&&last<50.5:x>37.5&&x<50.5) && (axis==='z'?last:z)>-1.5
+          if(inside){
+            if(z< -1.42||x<37.55||x>50.45||(z>7.4&&Math.abs(x-44)>1.4)||
+              ((x<40||x>47.9)&&z>-.3&&z<4.35))pos[axis]=last
+            continue
+          }
+          if(z>=7.4&&Math.abs(x-44)<1.4)continue
+        }
+        if(b===roofs[0] && pos.z> -25.2 && pos.z< -15 && z< -15 && feet<2.1 &&
+          Math.abs(axis==='x'?last:pos.x)<2.94 && (Math.abs(x)>=2.94||z<= -25.2)){
+          pos[axis]=last
+          continue
+        }
         if(b===roofs[0] && Math.abs(x)<2.94 && z> -25.2 && feet<2.1){
           if((z< -20.8&&Math.abs(x)<2.42)||(x>2.12&&z< -17&&z> -20))pos[axis]=last
           continue

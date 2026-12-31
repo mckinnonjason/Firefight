@@ -3,6 +3,7 @@ import {graphics as g,player} from './data/config'
 import {buildYard} from './core/yard'
 import {training} from './player/training'
 import {controller} from './player/controller'
+import {preferences} from './ui/preferences'
 
 function start(){
   const canvas=document.querySelector('canvas')!
@@ -31,14 +32,19 @@ function start(){
   const game=training(scene,camera,move.input)
   game.update(0)
   clearTrees(game.stands())
+  const settings=preferences()
   function resize(){
     camera.aspect=innerWidth/innerHeight
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio,g.pixelRatio))
+    const quality=settings.level()
+    renderer.shadowMap.enabled=quality.shadows
+    renderer.shadowMap.needsUpdate=true
+    renderer.setPixelRatio(Math.min(devicePixelRatio,quality.scale))
     renderer.setSize(innerWidth,innerHeight)
     renderer.render(scene,camera)
   }
   resize()
+  settings.quality.onchange=resize
   window.addEventListener('resize',resize)
   let last=performance.now()
   renderer.setAnimationLoop(time=>{

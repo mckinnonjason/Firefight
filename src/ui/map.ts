@@ -68,12 +68,13 @@ export function districtMap(){
     }
     pin()
   })
-  function update(pos:Point,yaw:number,truck:Point,call:Point|undefined,items:boolean[],large:boolean,towers:Point[],air?:Point,monitor?:Point){
+  function update(pos:Point,yaw:number,truck:Point,call:Point|undefined,items:boolean[],large:boolean,towers:Point[],air?:Point,monitor?:Point,rescue?:Point){
     if(large&&!open())cursor={x:pos.x,z:pos.z}
     if(!large&&waypoint&&distance(pos,waypoint)<2)waypoint=undefined
     const key=[pos.x.toFixed(2),pos.z.toFixed(2),yaw.toFixed(3),truck.x,truck.z,call?.x,call?.z,...items,large,monitor?.x,monitor?.z,cursor.x,cursor.z,waypoint?.x,waypoint?.z,air?.x,air?.z,towers.length].join('/')
-    if(key===previous)return
-    previous=key
+    const view=key+'|'+rescue?.x
+    if(view===previous)return
+    previous=view
     root.classList.toggle('expanded',large)
     root.querySelector('em')!.textContent=waypoint?'PIN  '+Math.round(distance(pos,waypoint))+' m   ·   M':'M · MAP'
     const size=large?1056:384
@@ -139,6 +140,7 @@ export function districtMap(){
     if(monitor)marker(monitor,'#95ffa1','M')
     marker(truck,'#ffefac','T')
     if(call)marker(call,'#ff6837','!','',true)
+    if(rescue)marker(rescue,'#57ffbc','+','',true)
     if(waypoint)marker(waypoint,'#f4fc75','P','',true)
     if(large){
       ctx.strokeStyle='#fff'

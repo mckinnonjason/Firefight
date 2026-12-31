@@ -50,6 +50,12 @@ export function helicopter(scene:T.Scene){
   drops.visible=false
   scene.add(drops)
   const release=new T.Vector3(),matrix=new T.Matrix4()
+  const reticle=new T.Mesh(new T.RingGeometry(.94,1,48),new T.MeshBasicMaterial({
+    color:0x75faff,transparent:true,opacity:.94,side:T.DoubleSide,depthTest:false
+  }))
+  reticle.rotation.x=-Math.PI/2
+  reticle.renderOrder=3
+  scene.add(reticle)
   let falling=0
   function park(){
     pos.set(helipad.x,0,helipad.z)
@@ -63,6 +69,10 @@ export function helicopter(scene:T.Scene){
     spool=T.MathUtils.damp(spool,flying?15:0,3,dt)
     rotor.rotation.y+=dt*spool
     cooldown=Math.max(0,cooldown-dt)
+    reticle.visible=flying&&pos.y>2
+    reticle.position.set(pos.x,.12,pos.z)
+    reticle.scale.setScalar(aircraft[level].radius)
+    reticle.material.color.setHex(cooldown?0xffac42:0x75faff)
     drops.visible=falling>0
     if(falling>0){
       falling=Math.max(0,falling-dt)
@@ -86,7 +96,7 @@ export function helicopter(scene:T.Scene){
     if(pos.y>1 && pos.y>=floor(x,z))pos.set(x,pos.y,z)
     pos.y=T.MathUtils.clamp(pos.y+vertical*dt*9,floor(pos.x,pos.z),36)
     camera.position.set(pos.x-dx*11,pos.y+9+pos.y*.35,pos.z-dz*11)
-    camera.lookAt(pos.x+dx*3,pos.y*.46,pos.z+dz*3)
+    camera.lookAt(pos.x+dx*2,pos.y*.27,pos.z+dz*2)
     if(drop && !cooldown && pos.y>2){
       release.copy(pos)
       falling=.85

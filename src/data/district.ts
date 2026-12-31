@@ -73,3 +73,10 @@ export const fuelBeds=[
   {rows:2,spread:3.7,seconds:120,color:0xb4894e},
   {rows:3,spread:3.8,seconds:155,color:0x92563f}
 ]
+
+export const rescueSite={
+  index:1,
+  resident:{x:44,z:2},
+  rally:{x:54,z:12},
+  bonus:300,grace:45
+}

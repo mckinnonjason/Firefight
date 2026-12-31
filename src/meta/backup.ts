@@ -1,0 +1,60 @@
+import {aircraft,buildable,tiers,towerLimit,truckLevels,distance,type Point} from '../data/district'
+
+export const careerKey='firehouse.career.v1'
+export const newCareer=()=>({version:1,money:0,tier:0,truck:0,air:0,towers:[] as Point[],items:[false,false,false],completedCalls:0})
+export type Career=ReturnType<typeof newCareer>
+
+export function readBackup(json:string):Career{
+  const raw=JSON.parse(json)
+  const save=newCareer()
+  if(raw?.version!==1)throw Error('Unknown save version')
+  for(const k of ['money','tier','truck','air','completedCalls'] as const){
+    if(!Number.isSafeInteger(raw[k])||raw[k]<0)throw Error('Invalid '+k)
+    save[k]=raw[k]
+  }
+  if(!tiers[save.tier]||!truckLevels[save.truck]||!aircraft[save.air])throw Error('Unknown equipment')
+  if(!Array.isArray(raw.items)||raw.items.length!==3||raw.items.some((v:unknown)=>typeof v!=='boolean'))throw Error('Invalid items')
+  save.items=raw.items.slice()
+  if(!Array.isArray(raw.towers)||raw.towers.length>towerLimit)throw Error('Invalid towers')
+  for(const point of raw.towers){
+    if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.z)||!buildable(point)||
+      save.towers.some(t=>distance(point,t)<6))throw Error('Invalid tower location')
+    save.towers.push({x:point.x,z:point.z})
+  }
+  return save
+}
+
+export function backupMenu(career:Career){
+  const file=document.querySelector<HTMLInputElement>('#saveFile')!
+  const message=document.querySelector<HTMLElement>('#saveResult')!
+  const restore=document.querySelector<HTMLInputElement>('#restore')!
+  let staged:Career|undefined
+  document.querySelector<HTMLInputElement>('#export')!.onclick=()=>{
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(career,null,2)],{type:'application/json'}))
+    link.download='firehouse-career.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  }
+  file.onchange=async()=>{
+    staged=undefined
+    restore.hidden=true
+    const source=file.files?.[0]
+    if(!source)return
+    try{
+      if(source.size>64000)throw Error('Save too large')
+      staged=readBackup(await source.text())
+      message.textContent='Replace Career with $'+staged.money+', '+tiers[staged.tier].name+' and '+staged.completedCalls+' completed calls?'
+      restore.hidden=false
+    }catch{message.textContent='Invalid Firehouse file. Your save is unchanged.'}
+    file.value=''
+  }
+  restore.onclick=()=>{
+    if(!staged)return
+    try{
+      localStorage.setItem(careerKey,JSON.stringify(staged))
+      localStorage.setItem('firehouse.mode','career')
+      location.reload()
+    }catch{message.textContent='Storage is unavailable. Check browser permissions.'}
+  }
+}

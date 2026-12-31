@@ -2,7 +2,7 @@
 
 [Play on GitHub Pages](https://mckinnonjason.github.io/Firefight/) · [Development roadmap](./ROADMAP.md)
 
-Choose **Sandbox** to try free equipment, or **Career** to earn your way up from spit to a deluge cannon. Trackpad mode uses drag-to-look without locking the pointer. In either mode press Esc for the field guide.
+Choose **Sandbox** to try free equipment, or **Career** to earn your way up from spit to a deluge cannon. Trackpad mode uses drag-to-look without locking the pointer. In either mode press Esc for the field guide. Open **Graphics and controls** to change look speed or reduce graphics load. Low uses a smaller render size and turns off shadows. Medium caps pixel ratio at 1 and High caps it at 1.5. Settings are remembered locally.
 
 ## First five minutes
 
@@ -30,17 +30,23 @@ Choose **Sandbox** to try free equipment, or **Career** to earn your way up from
 | B, Enter, X | Preview a watchtower, build it or remove a nearby tower. B exits build mode. |
 | Esc | Pause, read the controls, resume or return to mode selection |
 
+## Cedar Row rescue
+
+At Cedar Row, find the orange house numbered 12. Follow the green + to the resident inside and press E nearby. Carry them out through the front door to the green cross on the east side of the property. You can do this before or after extinguishing the fire. If you clear the fire first, you have 45 seconds to reach the resident. The timer pauses while you carry them. The rescue earns a $300 Career bonus when the fire is out.
+
+The training fire stays on its five trays. Outdoor fires spread through multiple rows of fuel. Heat travels faster to the east. Wet fuel resists reignition for four seconds. A fire that consumes the entire site pays nothing.
+
 ## Vehicles and cameras
 
 At the workbench, 2 upgrades the truck, 3 recalls both vehicles, and 4 buys or upgrades the aircraft. Sandbox cycles through the available options. Enter a vehicle with E. Steer with A and D and use W and S for forward and reverse. The Pumper automatically aims at fires within 24 m when its pump is on.
 
-The helipad is south of the station. Hold Space to take off and Shift to descend. Water falls directly below the aircraft. Land on open ground before pressing E to exit. The Tanker has a wider drop than the Scout.
+The helipad is south of the station. Hold Space to take off and Shift to descend. Water falls directly below the aircraft. The cyan ring shows coverage and turns amber during cooldown. Land on open ground before pressing E to exit. The Tanker has a wider drop than the Scout.
 
 Enter the center bay and approach the blue screen on the right to use the camera desk. Press E, then 1 for the yard, 2 for the active call, 3 for the forest, or 4–6 for towers you built. Each tower points at its closest fixed incident site. The district supports three towers. Each costs $300 in Career, refunded on removal.
 
 ## Progress
 
-Career saves cash, purchased levels, gear pickups, watchtowers and completed calls locally on this browser. Sandbox keeps a separate tower layout. Refreshing starts a new drill. Current flames, dropped crates and vehicle positions are temporary. There is no server or cloud sync.
+Career saves cash, purchased levels, gear pickups, watchtowers and completed calls locally on this browser. Sandbox keeps a separate tower layout. Refreshing starts a new drill. Current flames, dropped crates and vehicle positions are temporary. There is no server or cloud sync. Use **Career save files** on the main menu or pause screen to export a JSON backup. Import checks the file and shows its balance, tool and call count before you choose to replace your Career. The Trackpad Mode preference stays on this browser.
 
 ## Development
 

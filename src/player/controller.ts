@@ -14,9 +14,13 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     next:false,map:false,shop:false,feed:false,driving:false,interact:false,
     choice:0,throttle:0,steer:0,truck:{x:9,z:6},slot:0,latched:false,held:false,
     use:false,reset:false,free:false,build:false,place:false,remove:false,
-    flying:false,vertical:0,drop:false,ignite:false
+    flying:false,vertical:0,drop:false,ignite:false,carrying:false
   }
   const trackpad=document.querySelector<HTMLInputElement>('#trackpad')!
+  try{trackpad.checked=localStorage.getItem('firehouse.trackpad')==='true'}catch{}
+  trackpad.onchange=()=>{
+    try{localStorage.setItem('firehouse.trackpad',String(trackpad.checked))}catch{}
+  }
   const active=()=>input.free||document.pointerLockElement===canvas
   let drag: {x:number,y:number,moved:boolean}|undefined
   const error=()=>message.textContent='Allow mouse control in your browser, then click again.'
@@ -46,6 +50,8 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
       button.querySelector('span')!.textContent='RESUME'
       document.querySelector('h1')!.textContent='PAUSED'
     }else{
+      document.querySelector<HTMLDetailsElement>('#backup')!.open=false
+      document.querySelector<HTMLDetailsElement>('#preferences')!.open=false
       if(firstEntry)camera.rotation.x=p.aimPitch
       firstEntry=false
       document.querySelector<HTMLSelectElement>("#mode")!.hidden=true
@@ -83,6 +89,10 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     if(input.shop||input.feed){
       if(e.code==='KeyE')input.shop=input.feed=false
       else if(/^Digit[1-6]$/.test(e.code))input.choice=Number(e.code.slice(-1))
+      return
+    }
+    if(input.carrying){
+      keys.add(e.code)
       return
     }
     if(e.code==='KeyB'&&!input.driving&&!input.flying){
@@ -174,7 +184,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     look((down('ArrowRight')-down('ArrowLeft'))*turn,(down('ArrowDown')-down('ArrowUp'))*turn)
     direction.set(down('KeyD')-down('KeyA'),0,down('KeyS')-Number(auto||keys.has('KeyW')))
     direction.normalize().applyAxisAngle(up,camera.rotation.y)
-    const speed=down('ShiftLeft')||down('ShiftRight')?p.jog:p.walk
+    const speed=input.carrying?p.walk*.8:down('ShiftLeft')||down('ShiftRight')?p.jog:p.walk
     walk(direction.multiplyScalar(speed*dt),jump,dt,auto,input.truck)
     jump=false
     return true

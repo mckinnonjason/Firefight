@@ -1,12 +1,14 @@
 import * as T from 'three'
 import {drill as d,graphics} from '../data/config'
-import {calls,bench,desk,distance,pickups,tiers,truckLevels,aircraft,helipad} from '../data/district'
+import {calls,bench,desk,distance,pickups,tiers,truckLevels,aircraft,helipad,rescueSite} from '../data/district'
+import {rescue} from '../core/rescue'
 import {helicopter} from '../core/aircraft'
 import {towers} from '../core/towers'
 import {engine} from '../core/truck'
 import {fireDrill} from '../fire/drill'
 import {water} from '../fire/water'
 import {progress} from '../meta/progress'
+import {backupMenu} from '../meta/backup'
 import {toolbar} from '../ui/hud'
 import {districtMap} from '../ui/map'
 import {workshop} from '../ui/workshop'
@@ -18,7 +20,9 @@ import type {controller} from './controller'
 export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnType<typeof controller>['input']){
   const fire=fireDrill(scene),spray=water(scene),gear=equipment(),kit=fieldKit(scene)
   const account=progress(),shop=workshop(account),truck=engine(scene)
+  backupMenu(account.career)
   const air=helicopter(scene),watch=towers(scene,account)
+  const mission=rescue(scene)
   input.truck=truck.pos
   const map=districtMap(),bar=toolbar()
   const ray=new T.Ray(),point=new T.Vector3(),end=new T.Vector3()
@@ -51,6 +55,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
   }
   let swing=0,time=0,call=0,delay=0,noticeUntil=0,burning=1
   let site=calls[0]
+  let bonusPaid=false
   function notify(value:string){
     write('notice',value)
     noticeUntil=time+3.5
@@ -58,6 +63,8 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
   function dispatch(n:number,location=calls[n]){
     call=n
     site=location
+    mission.reset(n)
+    input.carrying=bonusPaid=false
     fire.reset(call,site)
     burning=1
     delay=0
@@ -77,7 +84,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
       }else write('mapAction','Choose an open spot away from buildings, vehicles and the district edge')
     }else if(!input.map)write('mapAction',free?'I · Start a Sandbox fire at your pin':'')
     input.ignite=false
-    map.update(location,camera.rotation.y,truck.pos,delay?undefined:site,state.items,input.map,state.towers,state.air?air.pos:undefined,kit.monitor.visible?kit.monitor.position:undefined)
+    map.update(location,camera.rotation.y,truck.pos,delay?undefined:site,state.items,input.map,state.towers,state.air?air.pos:undefined,kit.monitor.visible?kit.monitor.position:undefined,mission.waypoint())
     if(input.map)return
     const near=(p:{x:number,z:number},r:number)=>pos.y<3&&distance(p,pos)<r
     const pickup=pickups.findIndex((p,i)=>!state.items[i]&&near(p,2.35))
@@ -100,6 +107,12 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
         pos.copy(truck.exit())
         camera.rotation.x=-.07
       }else if(held){input.slot=2;input.use=true}
+      else if(mission.reachable(pos)){
+        mission.lift(pos)
+        input.carrying=true
+        input.slot=2
+        notify('Carry to the green + outside')
+      }
       else if(atBench)input.shop=true
       else if(atDesk)input.feed=true
       else if(pickup>=0){
@@ -147,7 +160,13 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     input.place=input.remove=false
     if(input.next&&free)dispatch((call+1)%calls.length)
     input.next=input.reset=false
-    if(delay){
+    if(mission.update(pos,time,!input.driving&&!input.flying)){
+      input.carrying=false
+      input.slot=0
+      if(delay)delay=Math.min(delay,8)
+      notify('Resident safe')
+    }
+    if(delay&&!input.carrying){
       delay=Math.max(0,delay-dt)
       if(!delay)dispatch(call%(calls.length-1)+1)
     }
@@ -166,7 +185,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
       if(dist<distanceToHit){distanceToHit=dist;target=b}
     }
     if(distanceToHit>d.reach)target=undefined
-    if(held)input.slot=2
+    if(held||input.carrying)input.slot=2
     const slot=input.slot,away=input.driving||input.feed||input.flying||input.build
     const empty=slot>2&&!state.items[slot-3]
     const using=!away&&!empty&&(input.latched||input.held||input.use)
@@ -175,7 +194,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
       if(target)target.group.visible=false
     }
     swing=Math.max(0,swing-dt)
-    if(input.use && slot===2 && !away){
+    if(input.use && slot===2 && !away&&!input.carrying){
       if(held){
         const drop=ray.direction.clone().setY(0).normalize().multiplyScalar(1.65).add(pos)
         drop.y=.43
@@ -198,7 +217,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     const fov=zoom?22:graphics.fov
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
     const spraying=using && slot===0
-    const muzzle=gear.pose(empty?2:slot,time,spraying,Math.sin(Math.PI*swing/d.swingTime),!!held,camera.aspect,state.tier)
+    const muzzle=gear.pose(empty?2:slot,time,spraying,Math.sin(Math.PI*swing/d.swingTime),!!held,camera.aspect,state.tier,input.carrying)
     muzzle.applyQuaternion(camera.quaternion).add(pos)
     if(spraying)distanceToHit=fire.target(ray,distanceToHit)
     ray.at(distanceToHit,end)
@@ -209,7 +228,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     const roofJet=truck.suppress(time,pumping,fire.cells,walls)
     burning=fire.update(dt,time,hit?end:null,tier.power,tier.radius,jet,roofJet)
     if(!burning&&!delay){
-      delay=8
+      delay=mission.waypoint()?rescueSite.grace:8
       const saved=fire.saved()
       const pay=saved?Math.round(site.pay*(.5+.5*saved)):0
       if(saved)state.completedCalls++
@@ -218,13 +237,23 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
       notify(!saved?'BURNED OUT  /  NO PAY':free?'FIRE OUT':'FIRE OUT   +$'+pay)
       input.latched=false
     }
-    write('goal',delay?'CLEAR   /   Next call in '+Math.ceil(delay)+'s':site.name.toUpperCase()+'  ·  '+Math.round(distance(location,site))+' m\n'+burning+' ACTIVE  /  '+(free?'N · Next':'Up to $'+site.pay))
+    if(delay&&mission.safe()&&!bonusPaid){
+      bonusPaid=true
+      if(!free)state.money+=rescueSite.bonus
+      account.save()
+      notify(free?'RESCUE COMPLETE':'RESCUE BONUS   +$'+rescueSite.bonus)
+    }
+    const objective=delay?'CLEAR   /   Next call in '+Math.ceil(delay)+'s':site.name.toUpperCase()+'  ·  '+Math.round(distance(location,site))+' m\n'+burning+' ACTIVE  /  '+(free?'N · Next':'Up to $'+site.pay)
+    const rescueTarget=mission.waypoint()
+    write('goal',objective+(rescueTarget?'\n+ '+(input.carrying?'Safe zone':'Resident')+' · '+Math.round(distance(location,rescueTarget))+' m':''))
     const prompt=held?'E  ·  Drop on clear ground':atBench?'E  ·  Open workbench':atDesk?'E  ·  Camera desk':
       pickup>=0?'E  ·  Collect '+pickups[pickup].name:atTruck?'E  ·  Drive truck':target?'E  ·  Pick up crate   /   Axe to break':
       empty?'Empty  ·  Find the purple '+(slot+1)+' on your map':
       [input.latched?'F  ·  Stop spray':(input.free?'Tap or toggle F':'Hold click or toggle F')+'  /  '+tier.range+' m','Click to swing','E  ·  Pick up a crate',...pickups.map(p=>p.help)][slot]
     write('hint',input.build?blueprint:input.flying?flight:input.driving?speed+' km/h  ·  WASD drive  /  E exit  /  R return'+(state.truck===2?'  /  F pump '+(pumping?'ON':'OFF'):''):
-      input.feed?'CAM 0'+channel+'  ·  1 Yard  /  2 Incident  /  3 Forest  /  4–6 Towers  /  E exit':atAir&&!held?'E  ·  Fly helicopter':prompt)
+      input.feed?'CAM 0'+channel+'  ·  1 Yard  /  2 Incident  /  3 Forest  /  4–6 Towers  /  E exit':
+      input.carrying?'Carrying resident  /  Walk to green + outside':
+      mission.reachable(pos)&&!held?'E  ·  Carry resident':atAir&&!held?'E  ·  Fly helicopter':prompt)
     if(away)write('motion','')
     document.querySelector('nav')!.hidden=away
     document.querySelector('i')!.hidden=away

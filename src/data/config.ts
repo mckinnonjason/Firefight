@@ -5,6 +5,11 @@ export const player = {
   spawn: [-10, 1.75, 9] as const, yaw: -.09, pitch: .12, aimPitch: -.054, maxDelta: .05
 }
 export const graphics = {fov: 63, near: .05, far: 220, pixelRatio: 1.5, shadowSize: 2048}
+export const qualityLevels = [
+  {scale:.75,shadows:false},
+  {scale:1,shadows:true},
+  {scale:graphics.pixelRatio,shadows:true}
+]
 
 export const roofs = [
   {left:-13,right:12.15,front:-15,back:-26,top:8.3},

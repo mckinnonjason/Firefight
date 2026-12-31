@@ -1,9 +1,8 @@
 import {tiers,truckLevels,aircraft,buildable,towerLimit,type Point} from '../data/district'
+import {careerKey as key,newCareer as start} from './backup'
 
 export function progress(){
   const mode=document.querySelector<HTMLSelectElement>('#mode')!
-  const key='firehouse.career.v1'
-  const start=()=>({version:1,money:0,tier:0,truck:0,air:0,towers:[] as Point[],items:[false,false,false],completedCalls:0})
   const career=start()
   const sandbox={...start(),tier:6,air:1}
   const towers=(list:unknown):Point[]=>Array.isArray(list)?list.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&buildable(p)).slice(0,towerLimit).map(p=>({x:p.x,z:p.z})):[]
@@ -45,5 +44,5 @@ export function progress(){
     save()
     return item.name+' equipped'
   }
-  return {free,state,buy,save,persistent:()=>persistent}
+  return {free,state,buy,save,career,persistent:()=>persistent}
 }

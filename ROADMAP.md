@@ -7,9 +7,10 @@ The long-term game combines a free building sandbox with a career that grows fro
 - North-up minimap, expanded district map, interactive pins, live alerts, six equipment slots and three field pickups.
 - Sandbox and locally saved Career with ten water tools, a walk-in workbench, one training drill and five outdoor dispatch locations.
 - One drivable truck with three configurations, a working roof monitor, two helicopter tiers, a camera desk and up to three buildable watchtowers.
+- A furnished Cedar Row house, a resident rescue, an evacuation marker and a cash bonus. Career supports JSON backup and restore.
 - Fuel, wind-biased spread, water, smoke, a deployable monitor, Sandbox fire placement and payouts based on fuel saved.
 
-The sections below describe the full target for each system. The current build is a small district prototype. Next priorities are varied incident layouts, a rescue inside a house, more detailed vehicle handling and an editable station.
+The sections below describe the full target for each system. The current build is a small district prototype. Next priorities are varied incident layouts, more rescue scenarios, more detailed vehicle handling and an editable station.
 
 ## 1. Find the fire and choose equipment
 - Start with a north-up minimap in the upper left and a full-screen map. Track bearing, player, truck, flames, station, roads and tools. Let players set and clear waypoints.

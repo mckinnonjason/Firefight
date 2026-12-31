@@ -49,6 +49,16 @@ export function fireDrill(scene:T.Scene){
   }),25)
   smoke.frustumCulled=false
   scene.add(smoke)
+  const sparks=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({
+    color:0xffc93c,blending:T.AdditiveBlending,transparent:true,depthWrite:false
+  }),70)
+  const steam=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({
+    color:0xe3faff,transparent:true,opacity:.17,depthWrite:false
+  }),20)
+  sparks.frustumCulled=steam.frustumCulled=false
+  scene.add(sparks,steam)
+  let vapor=0
+  const vent=new T.Vector3()
   const grid=fireGrid(),cells=grid.cells
   const fuel=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),45)
   fuel.frustumCulled=false
@@ -65,6 +75,7 @@ export function fireDrill(scene:T.Scene){
   }
   let site=calls[0],bed=fuelBeds[0]
   function reset(index=0,location=calls[index]){
+    vapor=0
     grid.reset(index,location)
     site=location
     bed=fuelBeds[index]
@@ -105,13 +116,25 @@ export function fireDrill(scene:T.Scene){
       if(fuel.instanceColor)fuel.instanceColor.needsUpdate=true
     }
     uniforms.clock.value=time
-    let count=0,total=0,x=0,burning=0
+    let count=0,total=0,x=0,burning=0,embers=0
+    vapor=Math.max(0,vapor-dt)
     for(const [i,c] of cells.entries()){
       if(c.heat>0)burning++
       c.size=T.MathUtils.damp(c.size,c.heat,10,dt)
       if(c.size<.005)continue
       total+=c.size
       x+=c.position.x*c.size
+      if(c.wet&&c.size>.1){
+        vapor=1
+        vent.copy(c.position)
+      }
+      for(let j=0;j<4;j++){
+        const t=(time*(.65+j*.09)+i*.23+j*.38)%1
+        const r=(1-t)*.047*c.size
+        matrix.makeScale(r,r*2.3,r)
+        matrix.setPosition(c.position.x+t*t*1.6+.6*Math.sin(time*2+i+j),.5+4.1*t,c.position.z+.6*Math.cos(i+j*5))
+        sparks.setMatrixAt(embers++,matrix)
+      }
       for(let j=0;j<10;j++){
         const phase=i*11+j*2.4
         const scale=Math.sqrt(c.size)
@@ -123,6 +146,19 @@ export function fireDrill(scene:T.Scene){
     }
     mesh.count=count
     mesh.instanceMatrix.needsUpdate=true
+    sparks.count=embers
+    sparks.instanceMatrix.needsUpdate=true
+    steam.visible=vapor>0
+    if(steam.visible){
+      for(let i=0;i<20;i++){
+        const t=(time*.82+i/20)%1
+        const r=(.18+t*.42)*vapor
+        matrix.makeScale(r,r*.85,r)
+        matrix.setPosition(vent.x+.6*Math.sin(i*2.4)+t,.45+t*2.9,vent.z+.52*Math.cos(i*2.4))
+        steam.setMatrixAt(i,matrix)
+      }
+      steam.instanceMatrix.needsUpdate=true
+    }
     light.position.set(total?x/total:site.x,1.55,site.z+1)
     light.intensity=Math.min(total,2)*(25+4*Math.sin(time*13))
     smoke.visible=total>.03
