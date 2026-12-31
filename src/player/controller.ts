@@ -10,7 +10,12 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   const message=document.querySelector('p')!
   const keys=new Set<string>()
   let jump=false,auto=false,firstEntry=true
-  const input={slot:0,latched:false,held:false,use:false,reset:false,free:false}
+  const input={
+    next:false,map:false,shop:false,feed:false,driving:false,interact:false,
+    choice:0,throttle:0,steer:0,truck:{x:9,z:6},slot:0,latched:false,held:false,
+    use:false,reset:false,free:false,build:false,place:false,remove:false,
+    flying:false,vertical:0,drop:false,ignite:false
+  }
   const trackpad=document.querySelector<HTMLInputElement>('#trackpad')!
   const active=()=>input.free||document.pointerLockElement===canvas
   let drag: {x:number,y:number,moved:boolean}|undefined
@@ -27,17 +32,23 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   document.addEventListener('pointerlockchange',syncMenu)
   function syncMenu(){
     drag=undefined
+    input.map=input.shop=input.feed=input.interact=false
+    input.build=input.place=input.remove=input.drop=input.next=input.ignite=false
+    input.choice=0
+    document.querySelector<HTMLElement>('#panel')!.hidden=true
     menu.hidden=active()
     hud.hidden=!active()
     message.textContent=''
     keys.clear()
     auto=jump=input.latched=input.held=input.use=input.reset=false
     if(!active()){
+      document.querySelector<HTMLElement>('#guide')!.hidden=false
       button.querySelector('span')!.textContent='RESUME'
       document.querySelector('h1')!.textContent='PAUSED'
     }else{
       if(firstEntry)camera.rotation.x=p.aimPitch
       firstEntry=false
+      document.querySelector<HTMLSelectElement>("#mode")!.hidden=true
       button.blur()
     }
   }
@@ -58,18 +69,71 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     if(e.code==='Escape')return pause()
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
     if(e.repeat)return
+    if(e.code==='KeyM' && !input.shop && !input.feed){
+      input.map=!input.map
+      keys.clear()
+      input.held=input.latched=input.use=auto=jump=false
+      drag=undefined
+      return
+    }
+    if(input.map){
+      if(e.code==='KeyI')input.ignite=true
+      return
+    }
+    if(input.shop||input.feed){
+      if(e.code==='KeyE')input.shop=input.feed=false
+      else if(/^Digit[1-6]$/.test(e.code))input.choice=Number(e.code.slice(-1))
+      return
+    }
+    if(e.code==='KeyB'&&!input.driving&&!input.flying){
+      input.build=!input.build
+      input.latched=input.held=input.use=false
+    }
+    if(input.build){
+      if(e.code==='Enter')input.place=true
+      if(e.code==='KeyX')input.remove=true
+      keys.add(e.code)
+      return
+    }
+    if(e.code==='KeyE'){
+      input.interact=true
+      input.held=input.latched=input.use=auto=jump=false
+      input.throttle=input.steer=input.vertical=0
+      keys.clear()
+      return
+    }
+    if(input.driving||input.flying){
+      keys.add(e.code)
+      if(e.code==='KeyR')input.reset=true
+      if(e.code==='KeyF')input.drop=true
+      return
+    }
     if(e.code==='Space')jump=true
     if(e.code==='KeyQ')auto=!auto
     if(e.code==='KeyW'||e.code==='KeyS')auto=false
+    if(e.code==='KeyN')input.next=true
     if(e.code==='KeyR'){input.reset=true;input.latched=false}
     if(e.code==='KeyF' && input.slot===0)input.latched=!input.latched
-    if(e.code==='KeyE'){equip(2);input.use=true}
-    if(/^Digit[123]$/.test(e.code))equip(Number(e.code.slice(-1))-1)
+
+    if(/^Digit[1-6]$/.test(e.code))equip(Number(e.code.slice(-1))-1)
     keys.add(e.code)
   })
   window.addEventListener('keyup',e=>keys.delete(e.code))
   window.addEventListener('mousedown',e=>{
-    if(active() && e.button===0){
+    if(input.free&&!input.map&&!input.shop&&!input.feed&&e.target instanceof Element){
+      if(e.target.closest('#map')){
+        input.map=true
+        keys.clear()
+        input.held=input.latched=input.use=auto=jump=false
+        return
+      }
+      const tile=e.target.closest('nav div')
+      if(tile&&!input.driving&&!input.flying){
+        equip(Array.from(document.querySelectorAll('nav div')).indexOf(tile))
+        return
+      }
+    }
+    if(active() && !input.driving && !input.flying && !input.build && !input.map && !input.shop && !input.feed && e.button===0){
       if(input.free){
         drag={x:e.clientX,y:e.clientY,moved:false}
         return
@@ -94,18 +158,24 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   })
   camera.position.set(...p.spawn)
   camera.rotation.set(p.pitch,p.yaw,0,'YXZ')
-  const look=lookInput(camera,active,()=>input.free)
+  const look=lookInput(camera,()=>active()&&!input.map&&!input.shop&&!input.feed&&!input.driving&&!input.flying,()=>input.free)
   const walk=movement(camera.position)
   const direction=new Vector3(),up=new Vector3(0,1,0)
   const down=(code:string)=>Number(keys.has(code))
   function update(dt:number){
     if(!active())return false
+    if(input.shop||input.feed||input.map||input.driving||input.flying){
+      input.vertical=down('Space')-Math.max(down('ShiftLeft'),down('ShiftRight'))
+      input.throttle=down('KeyW')-down('KeyS')
+      input.steer=down('KeyA')-down('KeyD')
+      return true
+    }
     const turn=p.keyboardLookSpeed*dt
     look((down('ArrowRight')-down('ArrowLeft'))*turn,(down('ArrowDown')-down('ArrowUp'))*turn)
     direction.set(down('KeyD')-down('KeyA'),0,down('KeyS')-Number(auto||keys.has('KeyW')))
     direction.normalize().applyAxisAngle(up,camera.rotation.y)
     const speed=down('ShiftLeft')||down('ShiftRight')?p.jog:p.walk
-    walk(direction.multiplyScalar(speed*dt),jump,dt,auto)
+    walk(direction.multiplyScalar(speed*dt),jump,dt,auto,input.truck)
     jump=false
     return true
   }

@@ -1,47 +1,49 @@
 import {MathUtils,Vector3} from 'three'
-import {climbSpeed,player as p,roofs,yard} from '../data/config'
+import {climbSpeed,player as p,roofs} from '../data/config'
+import {extent,houses} from '../data/district'
 
+export const buildings=[...roofs,...houses.map(h=>({
+  left:h.x-h.w/2,right:h.x+h.w/2,back:h.z-h.d/2,front:h.z+h.d/2,top:h.h+.24
+}))]
 export function movement(pos:Vector3){
   const eye=p.spawn[1]
-  let velocity=0, grounded=true
-  const bound=MathUtils.clamp
+  let velocity=0,grounded=true
   const status=document.querySelector<HTMLElement>('#motion')!
-  return (delta:Vector3,jump:boolean,dt:number,auto:boolean)=>{
+  return (delta:Vector3,jump:boolean,dt:number,auto:boolean,truck?:{x:number,z:number})=>{
     const feet=pos.y-eye
-    let x=bound(pos.x+delta.x,-yard.halfWidth+yard.margin,yard.halfWidth-yard.margin)
-    let z=bound(pos.z+delta.z,-yard.halfDepth+yard.margin,yard.halfDepth-yard.margin)
-    if(z< -yard.halfDepth+yard.margin)x=Math.max(x,roofs[0].left+.2)
     let ground=0,wall=0
-    for(const roof of roofs){
-      if(x<roof.left || x>roof.right || z>roof.front+yard.margin)continue
-      if(feet>=roof.top-.001){
-        if(z<roof.front+yard.margin)ground=Math.max(ground,roof.top)
-        if(z<=roof.front)z=Math.max(z,roof.back+yard.margin)
-      }else if(z<roof.front+yard.margin){
-        wall=roof.top
-        if(pos.z>=roof.front+yard.margin-.001)z=roof.front+yard.margin
-        else x=pos.x
+    for(const axis of ['x','z'] as const){
+      const last=pos[axis]
+      pos[axis]=MathUtils.clamp(last+delta[axis],-extent+.5,extent-.5)
+      const {x,z}=pos
+      if(truck && feet<2.8 && Math.hypot(x-truck.x,z-truck.z)<2.2)pos[axis]=last
+      for(const b of buildings){
+        const pad=.68
+        if(x<=b.left-pad||x>=b.right+pad||z<=b.back-pad||z>=b.front+pad)continue
+        if(feet>=b.top-.001)continue
+        if(b===roofs[0] && Math.abs(x)<2.94 && z> -25.2 && feet<2.1){
+          if((z< -20.8&&Math.abs(x)<2.42)||(x>2.12&&z< -17&&z> -20))pos[axis]=last
+          continue
+        }
+        pos[axis]=last
+        if(delta[axis])wall=Math.max(wall,b.top)
       }
     }
-    // A wall only supports the player while pushing into it.
+    for(const b of buildings){
+      if(feet>=b.top-.001 && pos.x>b.left-.68 && pos.x<b.right+.68 && pos.z>b.back-.68 && pos.z<b.front+.68)
+        ground=Math.max(ground,b.top)
+    }
     if(wall){
       velocity=0
-      const next=Math.min(wall,feet+climbSpeed*dt)
-      pos.y=eye+next
-      grounded=next===wall
-      if(grounded){
-        const roof=roofs.find(r=>r.top===wall)!
-        x=bound(pos.x+delta.x,roof.left+.2,roof.right-.2)
-        z=bound(z,roof.back+.5,roof.front-.4)
-      }
+      pos.y=eye+Math.min(wall,feet+climbSpeed*dt)
+      grounded=pos.y===eye+wall
+      if(grounded)pos.add(delta)
     }else{
       if(jump && grounded)velocity=p.jumpSpeed
       pos.y=Math.max(eye+ground,pos.y+velocity*dt-p.gravity*dt*dt/2)
       grounded=pos.y===eye+ground
       velocity=grounded?0:velocity-p.gravity*dt
     }
-    pos.x=x
-    pos.z=z
     const label=wall?'CLIMBING':auto?'AUTO-WALK  ·  Q TO STOP':''
     if(status.textContent!==label)status.textContent=label
   }

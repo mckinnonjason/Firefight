@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {drill as d} from '../data/config'
+import {fireGrid} from './spread'
+import {calls,fuelBeds} from '../data/district'
 
 // Camera-facing flame sheets with a bright core and wind-blown tips.
 function flames(scene:T.Scene){
@@ -31,7 +33,7 @@ function flames(scene:T.Scene){
         gl_FragColor=vec4(color,a);
       }`
   })
-  const mesh=new T.InstancedMesh(new T.PlaneGeometry(),material,64)
+  const mesh=new T.InstancedMesh(new T.PlaneGeometry(),material,160)
   mesh.frustumCulled=false
   scene.add(mesh)
   const matrix=new T.Matrix4()
@@ -42,27 +44,47 @@ export function fireDrill(scene:T.Scene){
   const {mesh,uniforms,matrix}=flames(scene)
   const light=new T.PointLight(0xff6015,0,10)
   scene.add(light)
-  const cells=Array.from({length:5},(_,i)=>{
-    const position=new T.Vector3(d.x+(i-2)*d.spacing,.21,d.z)
+  const smoke=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({
+    color:0x48576b,transparent:true,opacity:.20,depthWrite:false
+  }),25)
+  smoke.frustumCulled=false
+  scene.add(smoke)
+  const grid=fireGrid(),cells=grid.cells
+  const fuel=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),45)
+  fuel.frustumCulled=false
+  scene.add(fuel)
+  for(let i=0;i<5;i++){
+    const x=d.x+(i-2)*d.spacing
     const base=new T.Mesh(new T.BoxGeometry(1.48,.38,1.6),new T.MeshStandardMaterial({color:0x283346}))
-    base.position.copy(position)
+    base.position.set(x,.21,d.z)
     base.receiveShadow=true
     scene.add(base)
     const rim=new T.Mesh(new T.BoxGeometry(1.49,.08,1.61),new T.MeshStandardMaterial({color:0xffab21}))
-    rim.position.copy(position)
+    rim.position.copy(base.position)
     scene.add(rim)
-    return {position,heat:0,preheat:0,wet:0,size:0}
-  })
-  let elapsed=0
-  function reset(){
-    elapsed=0
-    cells.forEach((c,i)=>{c.size=c.heat=i===2?1:0;c.preheat=c.wet=0})
+  }
+  let site=calls[0],bed=fuelBeds[0]
+  function reset(index=0,location=calls[index]){
+    grid.reset(index,location)
+    site=location
+    bed=fuelBeds[index]
+    fuel.visible=index>0
+    fuel.count=bed.rows*15
+    for(const [i,c] of cells.entries()){
+      for(let j=0;j<3;j++){
+        matrix.makeScale(j===1?1.11:1.4,.24,.39)
+        matrix.setPosition(c.position.x,j===1?.25:.13,c.position.z+(j-1)*.43)
+        fuel.setMatrixAt(i*3+j,matrix)
+      }
+    }
+    fuel.instanceMatrix.needsUpdate=true
   }
   reset()
   function target(ray:T.Ray,max:number){
     let distance=max
     const point=new T.Vector3()
     for(const c of cells){
+      if(!c.enabled)continue
       const center=c.position.clone()
       center.y+=.15+1.1*c.size
       ray.closestPointToPoint(center,point)
@@ -72,25 +94,15 @@ export function fireDrill(scene:T.Scene){
     }
     return distance
   }
-  function update(dt:number,time:number,impact:T.Vector3|null){
-    elapsed+=dt
-    while(elapsed>=d.step){
-      elapsed-=d.step
-      const hot=cells.map(c=>c.heat>.78)
-      cells.forEach((c,i)=>{
-        const hit=impact && Math.hypot(impact.x-c.position.x,impact.z-c.position.z)<d.radius && impact.y<4
-        c.wet=Math.max(0,c.wet-d.step)
-        if(hit){
-          c.heat=Math.max(0,c.heat-d.step*d.cooling)
-          c.preheat=0
-          c.wet=d.wetTime
-        }else if(!c.wet && c.heat>0){
-          c.heat=Math.min(1,c.heat+d.step/d.spreadTime)
-        }else if(!c.wet && (hot[i-1]||hot[i+1])){
-          c.preheat+=d.step
-          if(c.preheat>=d.spreadTime)c.heat=.4
-        }else c.preheat=0
-      })
+  const color=new T.Color()
+  function update(dt:number,time:number,impact:T.Vector3|null,power=1,radius=d.radius,jet?:T.Vector3,roof?:T.Vector3){
+    grid.advance(dt,impact,power,radius,jet,roof)
+    if(fuel.visible){
+      for(const [i,c] of cells.entries()){
+        color.setHex(bed.color).multiplyScalar((.08+.92*c.fuel)*(c.wet>0?.5:1))
+        for(let j=0;j<3;j++)fuel.setColorAt(i*3+j,color)
+      }
+      if(fuel.instanceColor)fuel.instanceColor.needsUpdate=true
     }
     uniforms.clock.value=time
     let count=0,total=0,x=0,burning=0
@@ -111,9 +123,18 @@ export function fireDrill(scene:T.Scene){
     }
     mesh.count=count
     mesh.instanceMatrix.needsUpdate=true
-    light.position.set(total?x/total:d.x,1.55,d.z+1)
+    light.position.set(total?x/total:site.x,1.55,site.z+1)
     light.intensity=Math.min(total,2)*(25+4*Math.sin(time*13))
+    smoke.visible=total>.03
+    for(let i=0;i<25 && smoke.visible;i++){
+      const t=(time*.17+i/25)%1
+      const r=(.33+2.25*t)*Math.min(1,total)*(1-Math.pow(t,5))
+      matrix.makeScale(r,r*1.2,r)
+      matrix.setPosition(light.position.x+Math.sin(i*25)*.85+t*t*5,2+t*13,site.z+Math.cos(i*4)*.64)
+      smoke.setMatrixAt(i,matrix)
+    }
+    smoke.instanceMatrix.needsUpdate=true
     return burning
   }
-  return {target,update,reset}
+  return {target,update,reset,cells,aerial:grid.aerial,saved:grid.saved}
 }

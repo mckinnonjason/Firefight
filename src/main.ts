@@ -14,8 +14,8 @@ function start(){
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(g.fov,1,g.near,g.far)
   const move=controller(camera,canvas)
-  scene.fog=new T.FogExp2('#c6e4ff',.015)
-  const sky=new T.Mesh(new T.SphereGeometry(160,32,24),new T.ShaderMaterial({
+  scene.fog=new T.FogExp2('#c6e4ff',.009)
+  const sky=new T.Mesh(new T.SphereGeometry(205,32,24),new T.ShaderMaterial({
     side:T.BackSide,
     vertexShader:'varying float h; void main(){h=normal.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'varying float h; void main(){gl_FragColor=vec4(mix(vec3(1.,.91,.74),vec3(.12,.59,.95),smoothstep(-.08,.65,h)),1.);}'
@@ -27,9 +27,10 @@ function start(){
   sun.shadow.mapSize.setScalar(g.shadowSize)
   sun.shadow.normalBias=.035
   scene.add(sky,sun,new T.HemisphereLight('#d0ecff','#af95ae',1.65))
-  buildYard(scene)
+  const clearTrees=buildYard(scene)
   const game=training(scene,camera,move.input)
   game.update(0)
+  clearTrees(game.stands())
   function resize(){
     camera.aspect=innerWidth/innerHeight
     camera.updateProjectionMatrix()
@@ -44,7 +45,7 @@ function start(){
     const dt=Math.min(player.maxDelta,(time-last)/1000)
     if(move.update(dt)){
       game.update(dt)
-      renderer.render(scene,camera)
+      if(clearTrees(game.stands()))renderer.shadowMap.needsUpdate=true
       game.render(renderer)
     }
     last=time

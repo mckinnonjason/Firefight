@@ -7,15 +7,18 @@ export function water(scene:T.Scene){
   jet.visible=drops.visible=false
   scene.add(jet,drops)
   const obj=new T.Object3D(),up=new T.Vector3(0,1,0),direction=new T.Vector3()
-  return (start:T.Vector3,end:T.Vector3,time:number,on:boolean,impact:boolean)=>{
+  return (start:T.Vector3,end:T.Vector3,time:number,on:boolean,impact:boolean,tier=6)=>{
     jet.visible=drops.visible=on
     if(!on)return
     direction.subVectors(end,start)
-    const length=direction.length()
+    const length=Math.max(.01,direction.length())
+    jet.visible=tier!==0
+    jet.material.color.setHex(tier===7?0xffffff:0xb6f5ff)
+    jet.scale.x=jet.scale.z=tier===3?2.5:tier<3?.37:tier>=8?1.65:1
     jet.position.lerpVectors(start,end,.5)
     jet.scale.y=length
     jet.quaternion.setFromUnitVectors(up,direction.normalize())
-    drops.count=impact?170:110
+    drops.count=tier===0?12:impact?170:110
     for(let i=0;i<drops.count;i++){
       const a=i*13.73
       if(i<110){

@@ -1,0 +1,126 @@
+import {test,after} from 'node:test'
+import assert from 'node:assert/strict'
+import {createServer} from 'vite'
+import {Vector3,Scene,PerspectiveCamera} from 'three'
+
+const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}})
+after(()=>server.close())
+const load=path=>server.ssrLoadModule('/src/'+path+'.ts')
+const {fireGrid}=await load('fire/spread')
+const {progress}=await load('meta/progress')
+const {movement}=await load('player/movement')
+const {engine}=await load('core/truck')
+const {helicopter}=await load('core/aircraft')
+const {calls,tiers,buildable}=await load('data/district')
+
+test('wind heats the east side first and the drill stays inside its tray',()=>{
+  const grid=fireGrid()
+  grid.advance(4,null,0,0)
+  assert.ok(grid.cells[3].heat>0)
+  assert.equal(grid.cells[1].heat,0)
+  grid.advance(30,null,0,0)
+  assert.equal(grid.cells.filter(c=>c.heat>0).length,5)
+})
+test('wetting the next tray prevents spread, and the starter can put out the center',()=>{
+  const g=fireGrid()
+  g.advance(4,g.cells[3].position,1,.8)
+  assert.equal(g.cells[3].heat,0)
+  g.advance(2.5,g.cells[2].position,tiers[0].power,tiers[0].radius)
+  assert.equal(g.cells[2].heat,0)
+  assert.equal(g.saved(),1)
+})
+test('fixed ticks agree across display frame rates',()=>{
+  function simulate(fps){
+    const g=fireGrid()
+    g.reset(2)
+    for(let i=0;i<10*fps;i++)g.advance(1/fps,null,1,1)
+    return g.cells.map(c=>[c.heat,c.fuel])
+  }
+  assert.deepEqual(simulate(30),simulate(120))
+})
+test('wildland burns in two dimensions, air drops cool only the impact zone',()=>{
+  const g=fireGrid()
+  g.reset(2)
+  g.advance(12,null,1,1)
+  assert.ok(g.cells.filter(c=>c.heat>0).length>5)
+  g.aerial(calls[2],1)
+  assert.equal(g.cells[7].heat,0)
+  assert.ok(g.cells[6].heat>0)
+  g.aerial(calls[2],5.5)
+  assert.ok(g.cells.every(c=>c.heat===0))
+  assert.ok(g.saved()>0 && g.saved()<1)
+})
+test('untouched fires burn out without a reward',()=>{
+  for(let n=1;n<calls.length;n++){
+    const g=fireGrid()
+    g.reset(n)
+    g.advance(240,null,1,1)
+    assert.ok(g.cells.every(c=>c.heat===0))
+    assert.equal(g.saved(),0)
+  }
+})
+test('map excludes roads, buildings and incidents from tower placement',()=>{
+  assert.equal(buildable({x:-41,z:32}),true)
+  for(const site of [...calls,{x:29,z:42},{x:0,z:-20},{x:44,z:3}]){
+    assert.equal(buildable(site),false)
+  }
+})
+test('workshop is enterable, the next bay is climbable, and roofs can be left',()=>{
+  globalThis.document={querySelector:()=>({textContent:''})}
+  const pos=new Vector3(0,1.75,-11),walk=movement(pos)
+  const step=(z,n)=>{for(let i=0;i<n;i++)walk(new Vector3(0,0,z),false,.05,false)}
+  step(-.2,80)
+  assert.ok(pos.z< -20&&pos.z>=-21)
+  assert.equal(pos.y,1.75)
+  pos.set(-8,1.75,-11)
+  step(-.2,70)
+  assert.ok(pos.y>9)
+  step(.2,75)
+  assert.equal(pos.y,1.75)
+})
+test('sandbox upgrades, career purchases and pickups stay separate after a save',()=>{
+  const mode={value:'career'},data=new Map()
+  globalThis.document={querySelector:()=>mode}
+  globalThis.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}
+  const a=progress()
+  a.buy('tier')
+  assert.equal(a.state().tier,0)
+  a.state().money=450
+  a.state().items[1]=true
+  a.buy('tier')
+  a.buy('truck')
+  assert.equal(a.state().money,0)
+  mode.value='sandbox'
+  a.buy('air')
+  assert.equal(a.state().air,2)
+  mode.value='career'
+  const b=progress()
+  assert.equal(b.state().tier,1)
+  assert.equal(b.state().truck,1)
+  assert.equal(b.state().air,0)
+  assert.deepEqual(b.state().items,[false,true,false])
+  data.set('firehouse.career.v1','bad json')
+  assert.equal(progress().state().money,0)
+})
+test('truck drives, turns, exits, and returns',()=>{
+  const truck=engine(new Scene()),camera=new PerspectiveCamera()
+  for(let i=0;i<20;i++)truck.drive(.05,camera,1,0,1)
+  assert.ok(truck.pos.z>16)
+  truck.drive(.05,camera,1,1,1)
+  assert.ok(truck.pos.x>9)
+  assert.equal(truck.exit().y,1.75)
+  truck.park()
+  assert.equal(truck.pos.z,6)
+})
+test('aircraft releases a single splash per cooldown',()=>{
+  const air=helicopter(new Scene()),camera=new PerspectiveCamera()
+  let impacts=0
+  for(let i=0;i<40;i++){
+    air.fly(camera,.05,1,0,0,1,true)
+    if(air.update(.05,1,true))impacts++
+  }
+  assert.equal(impacts,1)
+  assert.ok(air.pos.y>10)
+  air.park()
+  assert.equal(air.pos.y,0)
+})

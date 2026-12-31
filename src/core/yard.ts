@@ -1,9 +1,11 @@
+import {district} from './district'
 import * as T from 'three'
 import {yard} from '../data/config'
+import {woods,distance,type Point} from '../data/district'
 
 export function buildYard(scene:T.Scene){
-  const blocks=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),1200)
-  const trees=new T.InstancedMesh(new T.ConeGeometry(1,1,8),new T.MeshStandardMaterial({flatShading:true}),500)
+  const blocks=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),2400)
+  const trees=new T.InstancedMesh(new T.ConeGeometry(1,1,8),new T.MeshStandardMaterial({flatShading:true}),850)
   for(const batch of [blocks,trees]){
     batch.count=0
     batch.receiveShadow=batch.castShadow=true
@@ -34,30 +36,28 @@ export function buildYard(scene:T.Scene){
   }
   const steel='#273952',red='#de3426',gold='#ffbc32',cream='#ebd6af'
   const {halfWidth:X,halfDepth:Z}=yard
-  box(0,-.15,0,100,.25,100,'#597f66')
+  const forest: {batch:T.InstancedMesh,index:number,matrix:T.Matrix4,p:Point}[]=[]
+  const locations=new Map(woods.map(p=>[p.x+'|'+p.z,p]))
+  function scenery(x:number,y:number,z:number,w:number,h:number,d:number,c:string,batch:T.InstancedMesh=blocks){
+    box(x,y,z,w,h,d,c,batch)
+    const p=locations.get(x+'|'+z)
+    if(p)forest.push({p,batch,index:batch.count-1,matrix:obj.matrix.clone()})
+  }
+  district(scenery,(x,y,z,w,h,d,c)=>scenery(x,y,z,w,h,d,c,trees),sign)
   for(let x=-X;x<X;x+=4)for(let z=-Z;z<Z;z+=4)
     box(x+2,-.1,z+2,3.98,.2,3.98,(x+z)%12?'#858998':'#888d9c')
   for(const s of [-1,1]){
-    for(const horizontal of [true,false]){
-      if(horizontal && s===-1)continue
-      const length=horizontal?X:Z
-      const bar=(u:number,y:number,w:number,h:number,d:number,c:string)=>
-        horizontal?box(u,y,s*Z,w,h,d,c):box(s*X,y,u,d,h,w,c)
-      bar(0,.4,length*2,.8,.32,'#68768a')
-      for(const y of [.85,1.35,1.9])bar(0,y,length*2,.09,.12,steel)
-      for(let u=-length;u<=length;u+=4)bar(u,1,.16,2,.16,steel)
-    }
     box(s*18,.01,0,.16,.01,30,gold)
   }
-  box(-16.2,1,-16,7.6,2,.3,steel)
+
   for(let j=-18;j<=18;j+=2)box(j,.01,3,1.2,.01,.14,cream)
   // Apparatus bays
-  box(0,4,-21,25,8,10,cream)
+
   box(0,7,-20.8,25.4,2,11,red)
   box(0,8.1,-21,26,.4,12,steel)
   box(0,6,-21,26,.24,12,steel)
   sign('F I R E   •   R E S C U E',0,7,-15.27,12,1.32)
-  for(const x of [-8,0,8]){
+  for(const x of [-8,8]){
     box(x,2.85,-15.78,6.9,5.7,.52,steel)
     for(let j=0;j<10;j++)box(x,.28+j*.54,-15.46,6.32,.51,.14,red)
     for(let j=-2;j<=2;j++){
@@ -88,15 +88,16 @@ export function buildYard(scene:T.Scene){
   box(16,15.35,-20,7.7,.25,9,steel)
   box(17,17,-20,.15,6,.15,steel)
   for(const y of [17,18,19])box(17,y,-20,1.6,.08,.08,steel)
-  for(let i=0;i<100;i++){
-    const a=i*2.4,r=28+i%15,h=7+4*Math.sin(i*7)
-    const x=Math.cos(a)*r,z=Math.sin(a)*r
-    if(z< -15 && z> -31 && x> -16 && x<23)continue
-    box(x,1,z,.5,2,.5,'#684446')
-    for(let j=0;j<3;j++){
-      const radius=h*(.34-j*.06)
-      box(x,h*(.38+j*.22),z,radius,h*.66,radius,['#195366','#197171','#399677'][j],trees)
+  let key=''
+  return (stands:Point[])=>{
+    const next=stands.map(t=>t.x+','+t.z).join('/')
+    if(next===key)return false
+    key=next
+    const below=new T.Matrix4().makeTranslation(0,-20,0)
+    for(const {batch,index,matrix,p} of forest){
+      batch.setMatrixAt(index,stands.some(t=>distance(t,p)<4.6)?below:matrix)
     }
-    if(i%3===0)box(x*2,-3,z*2,24,32+i%29,23,'#5979a1',trees)
+    blocks.instanceMatrix.needsUpdate=trees.instanceMatrix.needsUpdate=true
+    return true
   }
 }

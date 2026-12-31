@@ -8,7 +8,7 @@ export function equipment(){
   const light=new T.DirectionalLight(0xffe4b6,2.5)
   light.position.set(-2,4,1)
   scene.add(rig,light,new T.HemisphereLight(0xe2faff,0x8394bb,1.6))
-  const tools=[new T.Group(),new T.Group(),new T.Group()]
+  const tools=Array.from({length:6},()=>new T.Group())
   rig.add(...tools)
   const [hose,axe,hands]=tools
   const dark=0x192638,rubber=0x32465b,red=0xe54122,metal=0xb6c4cc,lime=0xdafe54,gold=0xf69326
@@ -79,11 +79,55 @@ export function equipment(){
   const right=glove(hands,.225,-.195,-.41,.39)
   const parcel=box(hands,0xca7539,0,-.24,-.54,.36,.3,.32)
   const strap=box(hands,0x344660,0,-.24,-.54,.058,.305,.325)
+  const [lamp,scope,stand]=tools.slice(3)
+  for(const device of [lamp,scope,stand]){
+    device.position.set(.23,-.19,-.55)
+    device.rotation.set(.15,.2,0)
+    glove(device,.052,-.075,.08,.24)
+  }
+  tube(lamp,dark,.01,.065,.36)
+  tube(lamp,gold,-.16,.1,.12)
+  tube(lamp,rubber,-.21,.105,.045)
+  box(scope,metal,-.11,0,0,.28,.05,.1)
+  for(const x of [-.22,0]){
+    const lens=new T.Group()
+    scope.add(lens)
+    lens.position.x=x
+    tube(lens,dark,0,.094,.26)
+    tube(lens,rubber,.13,.081,.06)
+    tube(lens,0x4477ac,.163,.061,.008)
+  }
+  box(stand,red,0,0,0,.27,.15,.23)
+  tube(stand,dark,-.19,.071,.19)
+  const squirt=new T.Group()
+  rig.add(squirt)
+  squirt.position.set(.215,-.193,-.56)
+  squirt.rotation.set(.16,.2,0)
+  box(squirt,0x19b8ce,0,0,0,.102,.124,.29)
+  box(squirt,gold,0,-.08,.05,.08,.19,.08)
+  tube(squirt,red,-.17,.044,.076)
+  const reservoir=tube(squirt,lime,.012,.055,.23)
+  reservoir.position.y=.102
+  glove(squirt,.032,-.097,.078,.2)
+  const pail=new T.Group()
+  rig.add(pail)
+  pail.position.set(.12,-.29,-.62)
+  part(pail,new T.CylinderGeometry(.21,.17,.32,20),red,0,0,0)
+  part(pail,new T.CylinderGeometry(.203,.203,.018,20),0x61d3ff,0,.16,0)
+  glove(pail,.19,0,.05,.28)
+  const trim=tube(hose,metal,-.13,.088,.044)
   const muzzle=new T.Vector3()
-  function pose(slot:number,time:number,spray:boolean,swing:number,carrying:boolean,aspect:number){
+  function pose(slot:number,time:number,spray:boolean,swing:number,carrying:boolean,aspect:number,tier=6){
     eye.aspect=aspect
     eye.updateProjectionMatrix()
     tools.forEach((g,i)=>g.visible=i===slot)
+    hose.visible=slot===0&&tier>=4
+    hose.scale.setScalar(.82+(tier-4)*.073)
+    trim.material=materials.get([gold,dark,metal,lime,red,gold][tier-4]??metal)!
+    squirt.visible=slot===0&&(tier===1||tier===2)
+    squirt.scale.setScalar(tier===2?1.28:.87)
+    pail.visible=slot===0&&tier===3
+    pail.rotation.x=spray?-.73:0
     rig.position.y=.004*Math.sin(time*3)
     rig.position.x=Math.min(0,(aspect-1.35)*.16)
     hose.position.z=-.52+(spray?.025+.004*Math.sin(time*52):0)
@@ -92,6 +136,9 @@ export function equipment(){
     axe.position.x=.32-.17*swing
     parcel.visible=strap.visible=carrying
     left.position.y=right.position.y=carrying?-.16:-.195
+    if(tier===0)return muzzle.set(0,-.08,-.19)
+    if(tier===3)return muzzle.set(.11,-.15,-.72)
+    if(tier<3)return muzzle.set(.17,-.16,-.72)
     return tip.getWorldPosition(muzzle)
   }
   function render(renderer:T.WebGLRenderer){

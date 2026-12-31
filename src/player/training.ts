@@ -1,15 +1,31 @@
 import * as T from 'three'
-import {drill as d,roofs} from '../data/config'
+import {drill as d,graphics} from '../data/config'
+import {calls,bench,desk,distance,pickups,tiers,truckLevels,aircraft,helipad} from '../data/district'
+import {helicopter} from '../core/aircraft'
+import {towers} from '../core/towers'
+import {engine} from '../core/truck'
 import {fireDrill} from '../fire/drill'
 import {water} from '../fire/water'
+import {progress} from '../meta/progress'
+import {toolbar} from '../ui/hud'
+import {districtMap} from '../ui/map'
+import {workshop} from '../ui/workshop'
+import {buildings} from './movement'
 import {equipment} from './equipment'
+import {fieldKit} from './field'
 import type {controller} from './controller'
 
 export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnType<typeof controller>['input']){
-  const fire=fireDrill(scene),spray=water(scene),gear=equipment()
+  const fire=fireDrill(scene),spray=water(scene),gear=equipment(),kit=fieldKit(scene)
+  const account=progress(),shop=workshop(account),truck=engine(scene)
+  const air=helicopter(scene),watch=towers(scene,account)
+  input.truck=truck.pos
+  const map=districtMap(),bar=toolbar()
   const ray=new T.Ray(),point=new T.Vector3(),end=new T.Vector3()
-  const walls=roofs.map(r=>new T.Box3(new T.Vector3(r.left,0,r.back),new T.Vector3(r.right,r.top,r.front)))
+  const walls=buildings.map(r=>new T.Box3(new T.Vector3(r.left,0,r.back),new T.Vector3(r.right,r.top,r.front)))
   const floor=new T.Plane(new T.Vector3(0,1,0),0)
+  const feed=new T.PerspectiveCamera(54,1,.1,220)
+  let channel=1,pumping=false
   const boxes=[[-6,5],[-5,5],[-6,4],[1,-6]].map(([x,z])=>{
     const group=new T.Group()
     for(const [w,h,l,c] of [[.84,.84,.84,0xcd7739],[.14,.86,.86,0x36445a],[.86,.86,.14,0x36445a]]){
@@ -20,75 +36,212 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     return {group,home:new T.Vector3(x,.43,z),bounds:new T.Box3()}
   })
   let held:typeof boxes[number]|undefined
-  function reset(){
+  function resetBoxes(){
     held=undefined
     for(const b of boxes){
       b.group.position.copy(b.home)
       b.group.visible=true
       b.bounds.setFromObject(b.group)
     }
-    fire.reset()
   }
-  reset()
-  const hint=document.querySelector('#hint')!,goal=document.querySelector('#goal')!
-  const slots=document.querySelectorAll('nav div')
-  let swing=0,time=0
+  resetBoxes()
+  const el=(id:string)=>document.getElementById(id)!
+  function write(id:string,value:string){
+    if(el(id).textContent!==value)el(id).textContent=value
+  }
+  let swing=0,time=0,call=0,delay=0,noticeUntil=0,burning=1
+  let site=calls[0]
+  function notify(value:string){
+    write('notice',value)
+    noticeUntil=time+3.5
+  }
+  function dispatch(n:number,location=calls[n]){
+    call=n
+    site=location
+    fire.reset(call,site)
+    burning=1
+    delay=0
+    notify('DISPATCH   /   '+site.name)
+  }
   function update(dt:number){
+    const state=account.state(),free=account.free(),pos=camera.position
+    const location=input.driving?truck.pos:input.flying?air.pos:pos
+    if(input.map&&free&&input.ignite){
+      const pin=map.pin()
+      if(pin&&Math.abs(pin.x)<61&&Math.abs(pin.z)<61&&distance(pin,helipad)>10&&
+        distance(pin,truck.pos)>6&&distance(pin,location)>5&&
+        !walls.some(w=>w.distanceToPoint(new T.Vector3(pin.x,0,pin.z))<4.5)){
+        dispatch(2,{...pin,name:'Custom fire',pay:0})
+        map.clear()
+        input.map=false
+      }else write('mapAction','Choose an open spot away from buildings, vehicles and the district edge')
+    }else if(!input.map)write('mapAction',free?'I · Start a Sandbox fire at your pin':'')
+    input.ignite=false
+    map.update(location,camera.rotation.y,truck.pos,delay?undefined:site,state.items,input.map,state.towers,state.air?air.pos:undefined,kit.monitor.visible?kit.monitor.position:undefined)
+    if(input.map)return
+    const near=(p:{x:number,z:number},r:number)=>pos.y<3&&distance(p,pos)<r
+    const pickup=pickups.findIndex((p,i)=>!state.items[i]&&near(p,2.35))
+    const atBench=near(bench,2.9)
+    const atDesk=near(desk,1.85)
+    const atTruck=truck.near(pos)
+    const atAir=air.near(pos)&&state.air>0
+    if(input.interact){
+      if(input.flying){
+        if(air.pos.y>.05)notify('Land on open ground with Shift first')
+        else{
+          input.flying=false
+          pos.copy(air.pos)
+          pos.x+=3.25
+          pos.y=1.75
+          camera.rotation.x=-.07
+        }
+      }else if(input.driving){
+        input.driving=false
+        pos.copy(truck.exit())
+        camera.rotation.x=-.07
+      }else if(held){input.slot=2;input.use=true}
+      else if(atBench)input.shop=true
+      else if(atDesk)input.feed=true
+      else if(pickup>=0){
+        state.items[pickup]=true
+        input.slot=pickup+3
+        account.save()
+        notify('Equipped  ·  '+pickups[pickup].name)
+      }else if(atAir)input.flying=true
+      else if(atTruck)input.driving=true
+      else {input.slot=2;input.use=true}
+      input.interact=false
+    }
+    shop(input.shop,input.choice,truck.park,air.park)
+    if(input.feed && input.choice){
+      if(input.choice<=3+state.towers.length)channel=input.choice
+      else notify('Build a tower with B to unlock this feed')
+    }
+    if(channel>3+state.towers.length)channel=1
+    input.choice=0
+    truck.upgrade(state.truck)
+    write('balance',free?'SANDBOX':'$'+state.money+'  ·  CAREER')
+    write('info',!free&&!account.persistent()?'Save unavailable':state.completedCalls+' calls  /  '+truckLevels[state.truck].name)
+    if(input.shop)return
     time+=dt
-    if(input.reset)reset()
-    ray.origin.copy(camera.position)
+    if(time>noticeUntil)write('notice','')
+    let speed=0,flight=''
+    if(input.flying){
+      if(input.reset)air.park()
+      flight=air.fly(camera,dt,state.air,input.throttle,input.steer,input.vertical,input.drop)
+    }else if(input.driving){
+      if(input.reset)truck.park()
+      speed=truck.drive(dt,camera,input.throttle,input.steer,state.truck)
+    }else if(input.reset){
+      resetBoxes()
+      dispatch(free?0:call)
+    }
+    if(input.driving&&input.drop){
+      if(state.truck===2)pumping=!pumping
+      else notify('Upgrade to Pumper at the workbench')
+    }
+    if(!input.driving)pumping=false
+    const splash=air.update(dt,state.air,input.flying)
+    input.drop=false
+    const blueprint=watch.update(pos,camera.rotation,input.build,input.place,input.remove,truck.pos)
+    input.place=input.remove=false
+    if(input.next&&free)dispatch((call+1)%calls.length)
+    input.next=input.reset=false
+    if(delay){
+      delay=Math.max(0,delay-dt)
+      if(!delay)dispatch(call%(calls.length-1)+1)
+    }
+    const tier=tiers[state.tier]
+    ray.origin.copy(pos)
     camera.getWorldDirection(ray.direction)
-    let distance=d.range
-    if(ray.intersectPlane(floor,point))distance=Math.min(distance,ray.origin.distanceTo(point))
+    let distanceToHit=Math.max(tier.range,d.reach)
+    if(ray.intersectPlane(floor,point))distanceToHit=Math.min(distanceToHit,pos.distanceTo(point))
     for(const wall of walls){
-      if(ray.intersectBox(wall,point))distance=Math.min(distance,ray.origin.distanceTo(point))
+      if(ray.intersectBox(wall,point))distanceToHit=Math.min(distanceToHit,pos.distanceTo(point))
     }
     let target:typeof held
     for(const b of boxes){
       if(!b.group.visible||!ray.intersectBox(b.bounds,point))continue
-      const dist=point.distanceTo(ray.origin)
-      if(dist<distance){distance=dist;target=b}
+      const dist=point.distanceTo(pos)
+      if(dist<distanceToHit){distanceToHit=dist;target=b}
     }
-    if(distance>d.reach)target=undefined
-    const slot=input.slot
-    if(held && slot!==2)input.slot=2
-    const using=input.latched||input.held||input.use
-    if(slot===1 && using && swing<=0 && !held){
+    if(distanceToHit>d.reach)target=undefined
+    if(held)input.slot=2
+    const slot=input.slot,away=input.driving||input.feed||input.flying||input.build
+    const empty=slot>2&&!state.items[slot-3]
+    const using=!away&&!empty&&(input.latched||input.held||input.use)
+    if(slot===1 && using && swing<=0){
       swing=d.swingTime
       if(target)target.group.visible=false
     }
     swing=Math.max(0,swing-dt)
-    if(input.use && slot===2){
+    if(input.use && slot===2 && !away){
       if(held){
-        const drop=ray.direction.clone().setY(0).normalize().multiplyScalar(1.65).add(ray.origin)
+        const drop=ray.direction.clone().setY(0).normalize().multiplyScalar(1.65).add(pos)
         drop.y=.43
-        if(Math.abs(drop.x)<19.5 && Math.abs(drop.z)<14.8 && ray.origin.y<3 &&
+        if(Math.abs(drop.x)<65 && Math.abs(drop.z)<65 && pos.y<3 &&
+          !walls.some(w=>w.distanceToPoint(drop)<.65)&&distance(drop,truck.pos)>3 &&
           !boxes.some(b=>b.group.visible && b.group.position.distanceTo(drop)<1) &&
-          !(Math.abs(drop.z-d.z)<1.3 && Math.abs(drop.x-d.x)<4.3)){
+          !calls.some(c=>Math.abs(drop.z-c.z)<1.3 && Math.abs(drop.x-c.x)<4.3)){
           held.group.position.copy(drop)
           held.group.visible=true
           held.bounds.setFromObject(held.group)
           held=undefined
-        }
+        }else notify('Face clear ground to drop')
       }else if(target){
         held=target
         held.group.visible=false
       }
     }
-    const spraying=using && slot===0 && !held
-    const muzzle=gear.pose(input.slot,time,spraying,Math.sin(Math.PI*swing/d.swingTime),!!held,camera.aspect)
-    muzzle.applyQuaternion(camera.quaternion).add(camera.position)
-    if(spraying)distance=fire.target(ray,distance)
-    ray.at(distance,end)
-    spray(muzzle,end,time,spraying,distance<d.range)
-    const burning=fire.update(dt,time,spraying && distance<d.range?end:null)
-    const objective=burning?'FIRE DRILL   /   '+burning+' ACTIVE':'FIRE OUT   /   R TO RESET'
-    if(goal.textContent!==objective)goal.textContent=objective
-    const prompt=held?'E  ·  Drop in clear yard space':target?'E  ·  Pick up crate   /   Axe to break':
-      [input.latched?'F  ·  Stop spray':input.free?'Drag to look  /  F to spray':'Hold click or toggle F to spray','Click to swing','E  ·  Pick up a crate'][input.slot]
-    if(hint.textContent!==prompt)hint.textContent=prompt
-    slots.forEach((el,i)=>el.classList.toggle('selected',input.slot===i))
-    input.reset=input.use=false
+    const zoom=kit.update(pos,ray.direction,time,state.items,away||empty?-1:slot,input.use)
+    if(slot===5 && input.use&&!empty&&!away)notify(kit.place(pos))
+    const fov=zoom?22:graphics.fov
+    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
+    const spraying=using && slot===0
+    const muzzle=gear.pose(empty?2:slot,time,spraying,Math.sin(Math.PI*swing/d.swingTime),!!held,camera.aspect,state.tier)
+    muzzle.applyQuaternion(camera.quaternion).add(pos)
+    if(spraying)distanceToHit=fire.target(ray,distanceToHit)
+    ray.at(distanceToHit,end)
+    const hit=spraying&&distanceToHit<tier.range
+    spray(muzzle,end,time,spraying,hit,state.tier)
+    const jet=kit.spray(time,fire.cells,walls)
+    if(splash)fire.aerial(splash,aircraft[state.air].radius)
+    const roofJet=truck.suppress(time,pumping,fire.cells,walls)
+    burning=fire.update(dt,time,hit?end:null,tier.power,tier.radius,jet,roofJet)
+    if(!burning&&!delay){
+      delay=8
+      const saved=fire.saved()
+      const pay=saved?Math.round(site.pay*(.5+.5*saved)):0
+      if(saved)state.completedCalls++
+      if(!free)state.money+=pay
+      account.save()
+      notify(!saved?'BURNED OUT  /  NO PAY':free?'FIRE OUT':'FIRE OUT   +$'+pay)
+      input.latched=false
+    }
+    write('goal',delay?'CLEAR   /   Next call in '+Math.ceil(delay)+'s':site.name.toUpperCase()+'  ·  '+Math.round(distance(location,site))+' m\n'+burning+' ACTIVE  /  '+(free?'N · Next':'Up to $'+site.pay))
+    const prompt=held?'E  ·  Drop on clear ground':atBench?'E  ·  Open workbench':atDesk?'E  ·  Camera desk':
+      pickup>=0?'E  ·  Collect '+pickups[pickup].name:atTruck?'E  ·  Drive truck':target?'E  ·  Pick up crate   /   Axe to break':
+      empty?'Empty  ·  Find the purple '+(slot+1)+' on your map':
+      [input.latched?'F  ·  Stop spray':(input.free?'Tap or toggle F':'Hold click or toggle F')+'  /  '+tier.range+' m','Click to swing','E  ·  Pick up a crate',...pickups.map(p=>p.help)][slot]
+    write('hint',input.build?blueprint:input.flying?flight:input.driving?speed+' km/h  ·  WASD drive  /  E exit  /  R return'+(state.truck===2?'  /  F pump '+(pumping?'ON':'OFF'):''):
+      input.feed?'CAM 0'+channel+'  ·  1 Yard  /  2 Incident  /  3 Forest  /  4–6 Towers  /  E exit':atAir&&!held?'E  ·  Fly helicopter':prompt)
+    if(away)write('motion','')
+    document.querySelector('nav')!.hidden=away
+    document.querySelector('i')!.hidden=away
+    bar(slot,tier.name,state.items)
+    input.use=false
+    if(input.feed){
+      feed.aspect=camera.aspect
+      feed.updateProjectionMatrix()
+      if(channel===1){feed.position.set(11,9,-14);feed.lookAt(-4,0,3)}
+      if(channel===2){feed.position.set(site.x,11,site.z+10);feed.lookAt(site.x,1,site.z)}
+      if(channel===3){feed.position.set(-36,17,25);feed.lookAt(-44,1,40)}
+      if(channel>=4)watch.view(feed,state.towers[channel-4])
+    }
   }
-  return {update,render:gear.render}
+  function render(renderer:T.WebGLRenderer){
+    renderer.render(scene,input.feed?feed:camera)
+    if(!input.driving&&!input.flying&&!input.feed&&!input.map&&!input.shop&&!input.build)gear.render(renderer)
+  }
+  return {update,render,stands:()=>account.state().towers}
 }
