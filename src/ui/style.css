@@ -11,6 +11,8 @@ section{position:absolute;top:49%;transform:translateY(-50%)}
 h1{font-size:min(9vw,16vh);letter-spacing:-.065em;line-height:.91;margin:.18em 0 .44em;transform:skew(-10deg);text-shadow:0 6px #10294566}
 button{border:0;transform:skew(-10deg);background:linear-gradient(110deg,#ff782e,#ff4924);color:white;box-shadow:0 4px #bb371c;cursor:pointer;gap:3em;padding:.8em 1.45em;font-size:clamp(16px,1.6vw,28px)}
 button:hover,button:focus-visible{filter:brightness(1.15)}
+label{display:flex;align-items:center;gap:6px;width:max-content;margin-top:16px;cursor:pointer;font:bold 14px Arial;text-shadow:0 1px 4px #061223}
+#trackpad{accent-color:#60edff;width:17px;height:17px}
 b{letter-spacing:-.22em;font-family:Arial}
 footer{position:absolute;bottom:6vh;gap:2.3vw;flex-wrap:wrap;font-weight:bold;font-size:clamp(13px,1.1vw,18px)}
 kbd{padding:4px 6px;border:1px solid #ffffff99;border-radius:4px;margin-right:3px;font:bold .85em Arial}
@@ -19,3 +21,14 @@ p{position:absolute;width:75vw}
 #hud span{position:absolute;top:4%;left:3%;background:#082040ce;padding:8px 20px;transform:skew(-10deg);border-left:5px solid #60edff}
 i{position:absolute;left:50%;top:50%;width:6px;height:6px;background:white;border-radius:50%;box-shadow:0 0 3px black;transform:translate(-50%,-50%)}
 @media(max-aspect-ratio:1/1){h1{font-size:15vw}footer{max-width:85vw;gap:14px}main{background:linear-gradient(90deg,#091d39ce,transparent),linear-gradient(0deg,#07162bc9,transparent 30%)}}
+#hud{pointer-events:none;user-select:none;font-size:clamp(12px,1.1vw,18px)}
+#hud aside{position:absolute;right:3%;top:4%;font:bold .93em/1.6 Arial;text-align:right;text-shadow:0 1px 4px #09182e}
+nav,#hint,#motion{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+nav{display:flex;bottom:5%;gap:5px}
+nav div{transform:skew(-9deg);background:#091d36db;padding:12px 17px;border-bottom:3px solid #7094b3}
+nav .selected{border-color:#53ebff;background:#0b4663;color:#7df3ff}
+#hint,#motion{bottom:calc(5% + 60px);font:bold 1em Arial;text-shadow:0 1px 3px #000;background:#0a203980;padding:5px 10px;border-radius:4px}
+#motion{bottom:36%;color:#93faff}
+#motion:empty{display:none}
+i{box-shadow:0 0 0 2px #162a41,0 0 0 5px #ffffff50}
+@media(max-width:700px){nav div{padding:9px}#hud aside{top:15%}}

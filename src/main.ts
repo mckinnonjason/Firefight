@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {graphics as g,player} from './data/config'
 import {buildYard} from './core/yard'
+import {training} from './player/training'
 import {controller} from './player/controller'
 
 function start(){
@@ -27,6 +28,8 @@ function start(){
   sun.shadow.normalBias=.035
   scene.add(sky,sun,new T.HemisphereLight('#d0ecff','#af95ae',1.65))
   buildYard(scene)
+  const game=training(scene,camera,move.input)
+  game.update(0)
   function resize(){
     camera.aspect=innerWidth/innerHeight
     camera.updateProjectionMatrix()
@@ -38,7 +41,12 @@ function start(){
   window.addEventListener('resize',resize)
   let last=performance.now()
   renderer.setAnimationLoop(time=>{
-    if(move(Math.min(player.maxDelta,(time-last)/1000)))renderer.render(scene,camera)
+    const dt=Math.min(player.maxDelta,(time-last)/1000)
+    if(move.update(dt)){
+      game.update(dt)
+      renderer.render(scene,camera)
+      game.render(renderer)
+    }
     last=time
   })
 }

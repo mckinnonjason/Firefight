@@ -91,6 +91,7 @@ export function buildYard(scene:T.Scene){
   for(let i=0;i<100;i++){
     const a=i*2.4,r=28+i%15,h=7+4*Math.sin(i*7)
     const x=Math.cos(a)*r,z=Math.sin(a)*r
+    if(z< -15 && z> -31 && x> -16 && x<23)continue
     box(x,1,z,.5,2,.5,'#684446')
     for(let j=0;j<3;j++){
       const radius=h*(.34-j*.06)
