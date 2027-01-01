@@ -1,5 +1,6 @@
 import {PerspectiveCamera,Vector3} from 'three'
 import {player as p} from '../data/config'
+import {motion} from '../data/movement'
 import {movement} from './movement'
 import {lookInput} from './look'
 
@@ -15,9 +16,10 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     choice:0,throttle:0,steer:0,truck:{x:9,z:6},slot:0,latched:false,held:false,
     use:false,reset:false,free:false,build:false,place:false,remove:false,
     flying:false,vertical:0,drop:false,ignite:false,carrying:false,
-    doorClosed:false,hose:false,respawn:false
+    doorClosed:false,hose:false,respawn:false,runFov:0,landingDip:0
   }
   const trackpad=document.querySelector<HTMLInputElement>('#trackpad')!
+  const effects=document.querySelector<HTMLInputElement>('#motionEffects')!
   try{trackpad.checked=localStorage.getItem('firehouse.trackpad')==='true'}catch{}
   trackpad.onchange=()=>{
     try{localStorage.setItem('firehouse.trackpad',String(trackpad.checked))}catch{}
@@ -175,11 +177,14 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   camera.position.set(...p.spawn)
   camera.rotation.set(p.pitch,p.yaw,0,'YXZ')
   const look=lookInput(camera,()=>active()&&!input.map&&!input.shop&&!input.feed&&!input.driving,()=>input.free)
-  let walk=movement(camera.position)
+  let walk=movement(camera.position),inVehicle=false
   const direction=new Vector3(),up=new Vector3(0,1,0)
   const down=(code:string)=>Number(keys.has(code))
   function update(dt:number){
     if(!active())return false
+    input.runFov=input.landingDip=0
+    if(inVehicle&&!input.driving&&!input.flying)walk=movement(camera.position)
+    inVehicle=input.driving||input.flying
     if(input.respawn){
       keys.clear()
       input.respawn=auto=jump=false
@@ -198,8 +203,12 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     if(input.slot===1&&keys.has('KeyF'))input.use=true
     direction.set(down('KeyD')-down('KeyA'),0,down('KeyS')-Number(auto||keys.has('KeyW')))
     direction.normalize().applyAxisAngle(up,camera.rotation.y)
-    const speed=(down('ShiftLeft')||down('ShiftRight')?p.jog:p.walk)*(input.carrying ? .8 : 1)
-    walk(direction.multiplyScalar(speed*dt),jump||keys.has('Space'),dt,auto,input.truck,input.doorClosed)
+    const speed=(down('ShiftLeft')||down('ShiftRight')?p.jog:p.walk)*(input.carrying ? motion.carryScale : 1)
+    const view=walk(direction.multiplyScalar(speed*dt),jump||keys.has('Space'),dt,auto,input.truck,input.doorClosed)
+    if(effects.checked){
+      input.runFov=view.fov
+      input.landingDip=view.dip
+    }
     jump=false
     return true
   }

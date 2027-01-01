@@ -65,6 +65,31 @@ test('map excludes roads, buildings and incidents from tower placement',()=>{
     assert.equal(buildable(site),false)
   }
 })
+test('station bay slides along the side wall and stops at the bench without climbing',()=>{
+  globalThis.document={querySelector:()=>({textContent:''})}
+  const pos=new Vector3(-2.7,1.75,-16),walk=movement(pos)
+  for(let i=0;i<18;i++)walk(new Vector3(-.12,0,-.16),false,.05,false)
+  assert.ok(pos.z< -18&&pos.x>=-3.2)
+  assert.equal(pos.y,1.75)
+  for(let i=0;i<15;i++)walk(new Vector3(.2,0,0),false,.05,false)
+  for(let i=0;i<25;i++)walk(new Vector3(0,0,-.2),false,.05,false)
+  assert.ok(pos.z< -20&&pos.z>=-21)
+  assert.equal(pos.y,1.75)
+})
+test('House 12 blocks entry until opened, then allows passage both ways at a run',()=>{
+  globalThis.document={querySelector:()=>({textContent:''})}
+  const pos=new Vector3(44,1.75,11),walk=movement(pos)
+  function move(z,closed){
+    for(let i=0;i<14;i++)walk(new Vector3(0,0,z),false,.05,false,undefined,closed)
+  }
+  move(-.425,true)
+  assert.ok(pos.z>8.2&&pos.y===1.75)
+  move(-.425,false)
+  assert.ok(pos.z<5)
+  move(.425,false)
+  move(.425,false)
+  assert.ok(pos.z>9&&pos.y===1.75)
+})
 test('workshop is enterable, the next bay is climbable, and roofs can be left',()=>{
   globalThis.document={querySelector:()=>({textContent:''})}
   const pos=new Vector3(0,1.75,-11),walk=movement(pos)
@@ -133,7 +158,7 @@ test('Cedar Row has a two-way door and an optional resident escort',async()=>{
   assert.ok(!mission.reachable(pos))
   for(let i=0;i<55;i++)walk(new Vector3(0,0,-.2),false,.05,false)
   assert.ok(mission.reachable(pos))
-  assert.equal(pos.y,1.75)
+  assert.equal(pos.y,1.75+.08) // Standing on the raised rug.
   mission.lift(pos)
   assert.ok(mission.carrying())
   for(let i=0;i<50;i++)walk(new Vector3(0,0,.2),false,.05,false)
@@ -195,13 +220,58 @@ test('backup round-trip preserves progression and rejects invalid data',async()=
     assert.throws(()=>parse(invalid))
   }
 })
+test('movement ramps up, brakes and widens the view consistently across frame rates',()=>{
+  for(const fps of [20,30,60,144]){
+    const pos=new Vector3(0,1.75,0),walk=movement(pos)
+    let view
+    for(let i=0;i<fps;i++)view=walk(new Vector3(8.5/fps,0,0),false,1/fps,false)
+    assert.ok(Math.abs(pos.x-8.5*.95)<.001)
+    assert.ok(view.fov>2.9&&view.fov<=3)
+    for(let i=0;i<fps;i++)view=walk(new Vector3(),false,1/fps,false)
+    assert.ok(Math.abs(pos.x-8.5*.99)<.001)
+    assert.ok(view.fov<.001)
+  }
+})
+test('jump shortly after leaving the roof, but not after the grace period',()=>{
+  for(const [delay,expected] of [[.06,true],[.14,false]]){
+    const pos=new Vector3(-8,10.05,-14.61),walk=movement(pos)
+    while(pos.z<=-14.6)walk(new Vector3(0,0,.05),false,.01,false)
+    for(let i=0;i<Math.round(delay*100);i++)walk(new Vector3(),false,.01,false)
+    const y=pos.y
+    walk(new Vector3(),true,.01,false)
+    assert.equal(pos.y>y,expected)
+  }
+})
+test('a tap just before landing buffers a jump, an early tap expires, and the view settles',()=>{
+  for(const [tap,expected] of [[54,true],[40,false]]){
+    const pos=new Vector3(0,1.75,0),walk=movement(pos)
+    let dip=0,view
+    for(let i=0;i<75;i++){
+      view=walk(new Vector3(),i===0||i===tap,.01,false)
+      dip=Math.max(dip,view.dip)
+    }
+    assert.equal(pos.y>1.75,expected)
+    assert.ok(dip>0&&dip<.1)
+    for(let i=0;i<100;i++)view=walk(new Vector3(),false,.01,false)
+    assert.equal(view.dip,0)
+    assert.equal(pos.y,1.75)
+  }
+})
+test('air steering accelerates more gradually than ground movement',()=>{
+  const pos=new Vector3(0,1.75,0),walk=movement(pos)
+  walk(new Vector3(),true,.05,false)
+  for(let i=0;i<2;i++)walk(new Vector3(.25,0,0),false,.05,false)
+  assert.ok(pos.x>0&&pos.x<.25)
+})
 test('held jump takes off again after landing',()=>{
   const pos=new Vector3(0,1.75,0),walk=movement(pos)
-  let count=0
+  let count=0,rising=false
   for(let i=0;i<125;i++){
     const before=pos.y
     walk(new Vector3(),true,1/60,false)
-    if(before===1.75&&pos.y>before)count++
+    // A landing and the next takeoff can now share a display frame.
+    if(!rising&&pos.y>before)count++
+    rising=pos.y>before
   }
   assert.ok(count>=3)
 })

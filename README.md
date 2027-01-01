@@ -16,7 +16,7 @@ Choose **Sandbox** to try free equipment, or **Career** to earn your way up from
 
 | Input | Action |
 | --- | --- |
-| WASD, Shift, Space | Walk at 5 m/s, run at 8.5 m/s, jump. Hold Space to keep jumping. Push into a wall to climb. |
+| WASD, Shift, Space | Walk at 5 m/s, run at 8.5 m/s, jump. Hold Space to keep jumping. Push straight into an exterior wall to climb or approach diagonally to slide. |
 | Mouse, trackpad drag or arrows | Look |
 | Q | Toggle auto-walk. W or S cancels. |
 | 1–3 | Water tool, axe, gloved hands |
@@ -30,6 +30,8 @@ Choose **Sandbox** to try free equipment, or **Career** to earn your way up from
 | R | Restart the current Career incident, return to the drill in Sandbox, or recall an occupied vehicle |
 | B, Enter, X | Preview a watchtower, build it or remove a nearby tower. B exits build mode. |
 | Esc | Pause, read the controls, resume or return to mode selection |
+
+You can steer in the air and tap Space just after leaving a ledge or just before landing. Turn off **Sprint FOV and landing dip** in **Graphics and controls** for a steadier view.
 
 ## Cedar Row rescue
 

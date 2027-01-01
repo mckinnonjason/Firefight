@@ -251,7 +251,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     }
     const zoom=kit.update(pos,ray.direction,time,state.items,away||empty?-1:slot,input.use)
     if(slot===5 && input.use&&!empty&&!away)notify(kit.place(pos))
-    const fov=zoom?22:graphics.fov
+    const fov=zoom?22:graphics.fov+(away?0:input.runFov)
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
     const spraying=using && slot===0
     const muzzle=gear.pose(empty?2:slot,time,spraying,Math.sin(Math.PI*swing/d.swingTime),!!held,camera.aspect,state.tier,input.carrying)
@@ -327,7 +327,10 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     }
   }
   function render(renderer:T.WebGLRenderer){
+    const eye=camera.position.y
+    if(!input.driving&&!input.flying)camera.position.y-=input.landingDip
     renderer.render(scene,input.feed?feed:camera)
+    camera.position.y=eye
     if(!input.driving&&!input.flying&&!input.feed&&!input.map&&!input.shop&&!input.build)gear.render(renderer)
   }
   return {update,render,stands:()=>account.state().towers}
