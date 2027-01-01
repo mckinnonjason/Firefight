@@ -228,7 +228,9 @@ test('v1 local saves and backups migrate without losing inventory or cash',async
   globalThis.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}
   const s=progress().state()
   assert.equal(s.version,2)
-  assert.deepEqual({...s,version:1,levels:undefined,claimed:undefined,rescues:undefined},{...legacy,levels:undefined,claimed:undefined,rescues:undefined})
+  for(const [key,value] of Object.entries(legacy))if(key!=='version')assert.deepEqual(s[key],value)
+  assert.ok(s.world.cities.every(c=>!c.crew&&!c.police&&c.heat>0))
+  assert.ok(s.world.local.every(a=>!a.clear&&!a.lead))
   assert.deepEqual(readBackup(JSON.stringify(legacy)),s)
   assert.equal(JSON.parse(data.get(careerKey)).version,2)
   assert.throws(()=>readBackup(JSON.stringify({...s,levels:{...s.levels,run:11}})))
@@ -297,6 +299,118 @@ test('early Career city calls take 45–90 seconds in a steady sweep with the fi
     }
     assert.ok(Math.round(seconds)>=45&&Math.round(seconds)<=90&&g.saved()>0&&!g.cells.some(c=>c.heat>0),
       tier.name+' at '+calls[i].name+' took '+seconds)
+  }
+})
+test('pre-campaign v2 levels survive and malformed campaign data is rejected',async()=>{
+  const {newCareer,readBackup}=await load('meta/backup')
+  const old=newCareer()
+  delete old.world
+  old.levels={power:7,range:4,width:6,run:1,contract:3,rescue:2,crew:5}
+  const s=readBackup(JSON.stringify(old))
+  assert.equal(s.levels.crew,5)
+  assert.equal(s.levels.rotor,0)
+  s.world.cities[0].crew=-1
+  assert.throws(()=>readBackup(JSON.stringify(s)))
+})
+test('regional crews earn once per containment, unguarded sites reignite and police prevent further attacks',async()=>{
+  const {newCareer,readBackup}=await load('meta/backup')
+  const {hire,advanceWorld,attackTime,caseTime,income,flow}=await load('meta/world')
+  const s=newCareer()
+  assert.ok(!hire(s,0,'crew'))
+  s.money=2000
+  assert.ok(hire(s,0,'crew'))
+  const c=s.world.cities[0]
+  const seconds=c.heat/flow(s,0)
+  const first=advanceWorld(s,seconds+1)
+  assert.equal(first.cash,360)
+  assert.equal(c.heat,0)
+  assert.equal(advanceWorld(s,1).cash,0)
+  advanceWorld(s,attackTime(s))
+  assert.ok(c.heat>0)
+  assert.ok(hire(s,0,'police'))
+  advanceWorld(s,seconds+1)
+  advanceWorld(s,caseTime(s,0))
+  assert.ok(c.secure&&income(s)>0)
+  const copy=readBackup(JSON.stringify(s))
+  advanceWorld(copy,attackTime(copy)*2)
+  assert.equal(copy.world.cities[0].heat,0)
+  assert.ok(copy.money>s.money)
+})
+test('campaign fires persist independently and the finale permanently disables arson',async()=>{
+  const {newCareer,readBackup}=await load('meta/backup')
+  const {fronts}=await load('fire/fronts')
+  const {fireDrill}=await load('fire/drill')
+  const {finale,launch,ready}=await load('meta/world')
+  const s=newCareer(),scene=new Scene()
+  const front=fronts(scene,fireDrill(scene),s)
+  assert.ok(front.sites.every(a=>a.fire.cells.some(c=>c.heat>0)))
+  assert.equal(front.nearest(calls[3]),3)
+  assert.ok(!front.engaged(3,calls[1],[]))
+  assert.ok(front.engaged(3,calls[1],[calls[3]]))
+  const f=front.sites[3].fire
+  f.update(.4,.4,f.cells[7].position,1,1)
+  front.finish(1,1)
+  front.checkpoint()
+  const copy=readBackup(JSON.stringify(s))
+  const other=new Scene(),restored=fronts(other,fireDrill(other),copy)
+  assert.deepEqual(restored.sites[3].fire.snapshot(),f.snapshot())
+  assert.equal(restored.sites[1].data.clear,true)
+  assert.ok(restored.timers(1000,false).includes(1))
+  assert.ok(!launch(s))
+  for(const a of front.sites.slice(1))front.finish(a.i,1)
+  assert.ok(!launch(s))
+  for(const c of s.world.cities)c.secure=true
+  assert.ok(launch(s))
+  assert.ok(!finale(s))
+  assert.ok(front.launchOperation())
+  assert.ok(!front.launchOperation())
+  assert.ok(!ready(s))
+  assert.deepEqual(front.timers(1000),[])
+  for(const a of front.sites.slice(1))front.finish(a.i,1)
+  assert.ok(ready(s))
+  assert.ok(finale(s))
+  const paid=s.money
+  assert.ok(!finale(s))
+  assert.equal(s.money,paid)
+  assert.deepEqual(front.timers(10000,false),[])
+  assert.ok(readBackup(JSON.stringify(s)).world.victory)
+})
+test('Cedar posts need a lead, tank boosts spray, police intercept and require recovery',async()=>{
+  const {newCareer}=await load('meta/backup')
+  const {buildPost}=await load('meta/world')
+  const {fronts}=await load('fire/fronts')
+  const {fireDrill}=await load('fire/drill')
+  const s=newCareer(),scene=new Scene(),front=fronts(scene,fireDrill(scene),s)
+  s.money=5000
+  assert.ok(!buildPost(s,2,'crew'))
+  front.finish(2,1)
+  assert.ok(buildPost(s,2,'police'))
+  assert.ok(buildPost(s,2,'crew'))
+  const old=s.money
+  assert.deepEqual(front.timers(76),[])
+  assert.ok(s.money>old)
+  assert.equal(s.world.local[2].arrests,1)
+  assert.deepEqual(front.timers(76),[2])
+  const site=front.sites[2],before={...site.support(0)}
+  assert.ok(buildPost(s,2,'tank'))
+  const after=site.support(1)
+  assert.ok(after.power>before.power&&after.radius>before.radius)
+  for(let tick=0;tick<1600;tick++){
+    const count=site.fire.update(.1,tick/10,null,0,0,undefined,undefined,undefined,1,1,1,1,site.support(tick/10))
+    if(!count)break
+  }
+  assert.ok(site.fire.saved()>0&&!site.fire.cells.some(c=>c.heat>0))
+})
+test('all five side quests support a separate evacuation and never double-pay',async()=>{
+  const {civilians}=await load('data/world')
+  const {rescue}=await load('core/rescue')
+  for(const c of civilians){
+    const mission=rescue(new Scene(),[],c)
+    mission.reset(c.index)
+    mission.lift(new Vector3(c.resident.x,1.75,c.resident.z))
+    const rally=new Vector3(c.rally.x,1.75,c.rally.z)
+    assert.ok(mission.update(rally,0,true))
+    assert.ok(!mission.update(rally,1,true))
   }
 })
 test('movement ramps up, brakes and widens the view consistently across frame rates',()=>{

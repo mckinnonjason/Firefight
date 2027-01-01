@@ -37,5 +37,36 @@
 #hint:empty,#horizon:empty{display:none}
 #hud:has(#results:not([hidden])) #notice{display:none}
 #volume{accent-color:#64efac}
+#panel .tabs{grid-template-columns:repeat(5,1fr);gap:5px}
+#panel .tabs button{padding:7px;min-height:32px}
+#panel .world,#panel .world div{background:none;margin:0;padding:0}
+#panel .world .case{position:relative;background:linear-gradient(115deg,#193f55,#133149);padding:14px 18px;margin:5px 0 12px;border-radius:8px;border-left:4px solid #f89a55}
+#panel .case button{margin-left:12px;background:#63eeb1;color:#042734}
+#panel .case button:disabled{background:#0c243b;color:#cde1fa}
+#panel .world .region{display:grid;grid-template-columns:1fr 1.1fr 1.6fr;gap:12px;align-items:center;background:#081e32;padding:10px 14px;margin:5px 0;border-radius:6px;border-left:3px solid #ff835a}
+#panel .world .safe{border-color:#64efac}
+#panel .world .block{grid-template-columns:1fr 2fr}
+#panel .world .block strong{display:block;margin-top:5px}
+#panel .world .switch{display:flex;gap:8px;margin-bottom:9px}
+#panel .switch button[aria-pressed=true]{background:#69e4ef;color:#07253b}
+#panel .block button[data-post=police]:enabled{background:#78dafb}
+#panel .block button[data-post=tank]:enabled{background:#ffc96e}
+#panel .region h3{font-size:16px}
+#panel .world small{font-size:11px;letter-spacing:.4px}
+#panel .region strong{font:bold 13px Arial;margin:0}
+#panel .region meter{display:block;width:100%;height:10px}
+#panel meter::-webkit-meter-bar{background:#29475e;border:0}
+#panel meter::-webkit-meter-optimum-value{background:#ff935e}
+#panel .region button[data-unit=police]:enabled{background:#78dafb}
+#panel .world details{margin:12px 0;padding:10px 14px;background:#0a2135;border-radius:6px}
+#panel .world summary{cursor:pointer;color:#ffcd90;font-weight:bold}
+#panel .world details strong{font-size:14px}
+@media(max-width:700px){
+ #panel .tabs{grid-template-columns:repeat(3,1fr)}
+ #panel .world .region{grid-template-columns:1fr 1fr}
+ #panel .world .block{grid-template-columns:1fr}
+ #panel .region footer{grid-column:1/-1}
+ #panel .case button{display:block;margin:8px 0 0}
+}
 @media(max-width:700px){#results{top:auto;bottom:24%;width:85vw;font-size:12px}#hud aside{max-width:47vw}}
 @media(max-height:700px){#preferences label{margin-top:8px}#preferences[open]{max-height:45vh;overflow:auto}}

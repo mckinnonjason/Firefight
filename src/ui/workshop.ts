@@ -4,15 +4,20 @@ import {tabs,keys,upgrades,type Upgrade} from '../data/career'
 import {price,purchase,quote,tool,factor,rescuePay} from '../meta/economy'
 import type {progress} from '../meta/progress'
 import type {controller} from '../player/controller'
+import {worldBoard} from './world'
+import {hire,launch,buildPost} from '../meta/world'
+import {fleet} from '../data/world'
+import {hose} from '../data/district'
 
 type Input=ReturnType<typeof controller>['input']
 const fmt=(n:number)=>String(Number(n.toFixed(2)))
 export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()=>void,park:()=>void,land:()=>void){
   const panel=document.querySelector<HTMLElement>('#panel')!
   const content=panel.querySelector('article')!
-  let tab=0,feedback='',opened=false
+  let tab=0,feedback='',opened=false,local=false
   const list=()=>keys.filter(k=>upgrades[k].tab===tabs[tab])
   function action(id:number,max=false){
+    if(input.command||tabs[tab]==='World')return
     const s=account.state(),free=account.free()
     if(id===3){
       park();land();feedback='Vehicles returned to base'
@@ -33,7 +38,8 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
     draw()
   }
   function change(i:number){
-    tab=(i+tabs.length)%tabs.length
+    const size=tabs.length-Number(account.free())
+    tab=input.command?tabs.indexOf('World'):(i+size)%size
     feedback=''
     draw()
     content.scrollTop=0
@@ -42,7 +48,20 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
     const button=(event.target as Element).closest('button')
     if(!button)return
     const d=button.dataset
-    if(d.tab!==undefined)change(Number(d.tab))
+    if(d.board){
+      local=d.board==='local'
+      feedback=''
+      draw()
+    }else if(d.unit||d.finale!==undefined||d.post){
+      const ok=d.post?buildPost(account.state(),Number(d.city),d.post==='tank'?'tank':d.post==='crew'?'crew':'police'):
+        d.unit?hire(account.state(),Number(d.city),d.unit==='crew'?'crew':'police'):launch(account.state())
+      if(ok){
+        account.save()
+        ping()
+        feedback=d.unit||d.post?'Deployment confirmed · Close to resume':'Last Signal · Close to launch'
+        draw()
+      }
+    }else if(d.tab!==undefined)change(Number(d.tab))
     else if(d.buy)action(Number(d.buy),d.max!==undefined)
     else input.closeShop()
   }
@@ -64,6 +83,14 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
         if(k==='rescue')return '$'+Math.round(rescuePay(s)*v/factor(s,k))
         if(k==='width')return fmt(tier.radius*2*v/factor(s,k))+' m'
         if(k==='power')return fmt(tier.power*v/factor(s,k))+' /s'
+        if(k==='line')return fmt(hose.reach*v)+' m'
+        if(k==='hydrant')return fmt(hose.attack*v)+' m'
+        if(k==='turret')return fmt(fleet.truckRange*v)+' m'
+        if(k==='engine')return fmt(truckLevels[s.truck].speed*3.6*v)+' km/h'
+        if(k==='refill')return fmt(fleet.refill/v)+' s'
+        if(k==='lift')return fmt(fleet.climb*v)+' m/s'
+        if(k==='rotor'&&s.air)return fmt(aircraft[s.air].speed*3.6*v)+' km/h'
+        if(k==='bucket'&&s.air)return fmt(aircraft[s.air].radius*v)+' m'
         return fmt(v*100)+'%'
       }
       return `<div class="card"><small>LEVEL ${n}${isFinite(u.max)?' / '+u.max:''}</small>
@@ -79,18 +106,22 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
     function vehicle(isAir:boolean){
       const n=isAir?s.air:s.truck,items=isAir?aircraft:truckLevels
       const next=items[n+1]||(free?items[Number(isAir)]:undefined)
-      const value=(item:typeof items[number])=>item.name+' · '+fmt(item.speed*3.6)+' km/h'
+      const value=(item:typeof items[number])=>item.name+' · '+fmt(item.speed*3.6*factor(s,isAir?'rotor':'engine'))+' km/h'
       return `<div class="card"><small>LEVEL ${n} / ${items.length-1}</small><h3>${isAir?'Aircraft':'Truck'}</h3>
         <p>${isAir?'Drop water from above.':'Reach calls faster. The Pumper adds a roof hose.'}</p>
         <strong>${value(items[n])}${next?' → '+value(next):' · MAX'}</strong>${next?buy(isAir?4:2,next.price):''}</div>`
     }
-    content.innerHTML=`<header><h2>WORKBENCH</h2><b>${free?'SANDBOX':'$'+s.money}</b><button data-close>E · Leave</button></header>
-      <div class="tabs">${tabs.map((t,i)=>`<button data-tab="${i}" aria-pressed="${tab===i}">${t}</button>`).join('')}</div>
-      <output aria-live="polite">${feedback||'← → Tabs  ·  Number keys buy one'}</output>
+    const world=tabs[tab]==='World'
+    const note=world?'Time paused · Deploy with city buttons':tabs[tab]==='Air'&&!s.air?'Buy a helicopter in Vehicles to use these upgrades':tabs[tab]==='Truck'&&s.truck<2?'Roof upgrades require the Pumper':'← → Tabs  ·  Number keys buy one'
+    content.innerHTML=`<header><h2>${input.command?'WORLD DISPATCH':'WORKBENCH'}</h2><b>${free?'SANDBOX':'$'+s.money}</b><button data-close>${input.command?'J':'E'} · Leave</button></header>
+      ${input.command?'':`<div class="tabs">${tabs.map((t,i)=>free&&t==='World'?'':`<button data-tab="${i}" aria-pressed="${tab===i}">${t}</button>`).join('')}</div>`}
+      <output aria-live="polite">${feedback||note}</output>
+      ${world?worldBoard(s,local):''}
       ${tab===0?ladder:''}
       <div class="cards">${list().map(card).join('')}${tab===3?vehicle(false)+vehicle(true)+'<button class="recall" data-buy="3">3 · Recall vehicles</button>':''}</div>`
   }
   return ()=>{
+    if(input.command&&account.free()){input.closeShop();return}
     panel.hidden=!input.shop
     if(!input.shop){opened=false;return}
     if(!opened||document.pointerLockElement){

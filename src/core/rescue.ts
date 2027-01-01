@@ -1,13 +1,14 @@
 import * as T from 'three'
-import {distance,extent,rescueSite as s} from '../data/district'
+import {distance,extent} from '../data/district'
+import {civilians} from '../data/world'
 import {player} from '../data/config'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
-export function rescue(scene:T.Scene,walls:T.Box3[]=[]){
+export function rescue(scene:T.Scene,walls:T.Box3[]=[],s=civilians[0]){
   const person=new T.Group(),arm=new T.Group(),aid=new T.Group()
   scene.add(person,aid)
   person.add(arm)
-  const skin=0xb46c42,shirt=0x12b0ab,trousers=0x234775,hair=0x302337
+  const skin=0xb46c42,shirt=s.shirt,trousers=0x234775,hair=0x302337
   function block(g:T.Group,c:number,x:number,y:number,z:number,w:number,h:number,d:number){
     const mesh=new T.Mesh(new RoundedBoxGeometry(w,h,d,1,.055),new T.MeshStandardMaterial({color:c}))
     mesh.position.set(x,y,z)
@@ -119,5 +120,5 @@ export function rescue(scene:T.Scene,walls:T.Box3[]=[]){
   }
   const airborne=()=>status==='airborne'
   const waypoint=()=>status==='waiting'?feet:status==='carrying'||airborne()?s.rally:undefined
-  return {reset,lift,toss,airborne,reachable,update,waypoint,carrying:()=>status==='carrying',safe:()=>status==='safe'}
+  return {site:s,reset,lift,toss,airborne,reachable,update,waypoint,carrying:()=>status==='carrying',safe:()=>status==='safe'}
 }

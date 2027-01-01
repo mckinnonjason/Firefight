@@ -1,10 +1,13 @@
 import {Vector3} from 'three'
 import {drill as d} from '../data/config'
 import {economy as e} from '../data/career'
+import {fleet,world} from '../data/world'
+import type {Snapshot} from '../meta/world'
+import type {Stream} from '../core/posts'
 import {calls,fuelBeds,distance,indoorFires,rescueSite,type Point} from '../data/district'
 
 export function fireGrid(){
-  const cells=Array.from({length:15},(_,i)=>({
+  const cells=Array.from({length:world.patches},(_,i)=>({
     position:new Vector3(),heat:0,preheat:0,wet:0,size:0,fuel:1,enabled:false,inside:false,
     adjacent:[i-5,i+5,...(i%5?[i-1]:[]),...(i%5!==4?[i+1]:[])].filter(n=>n>=0&&n<15)
   }))
@@ -45,7 +48,7 @@ export function fireGrid(){
       c.wet=wetTime
     }
   }
-  function advance(dt:number,impact:Vector3|null,power:number,radius:number,jet?:Point,roof?:Point,crew?:Point,crewScale=1){
+  function advance(dt:number,impact:Vector3|null,power:number,radius:number,jet?:Point,roof?:Point,crew?:Point,crewScale=1,monitor=1,pump=1,wet=1,post?:Stream){
     const bed=fuelBeds[index]
     elapsed+=dt
     while(elapsed+1e-9>=d.step){
@@ -55,7 +58,11 @@ export function fireGrid(){
         if(!c.enabled||c.fuel<=0)continue
         const hit=impact&&impact.y<4&&distance(impact,c.position)<radius&&
           (index!==rescueSite.index||c.inside===(impact.z<8))
-        const flow=(hit?power:0)+(jet&&distance(jet,c.position)<1?.48:0)+(roof&&distance(roof,c.position)<1.7?1.25:0)+(crew&&distance(crew,c.position)<1.5?e.baseCrew*crewScale:0)
+        const flow=(hit?power:0)
+          +(jet&&distance(jet,c.position)<1?fleet.monitorPower*monitor:0)
+          +(roof&&distance(roof,c.position)<1.7?fleet.roofPower*pump:0)
+          +(crew&&distance(crew,c.position)<1.5?e.baseCrew*crewScale:0)
+          +(post&&!c.inside&&distance(post.position,c.position)<post.radius?post.power:0)
         c.fuel=Math.max(0,c.fuel-c.heat*d.step/bed.seconds)
         c.wet=Math.max(0,c.wet-d.step)
         if(!c.fuel)c.heat=0
@@ -63,7 +70,7 @@ export function fireGrid(){
           if(c.heat>0)cooled=true
           c.heat=Math.max(0,c.heat-d.step*flow/resistance)
           c.preheat=0
-          c.wet=wetTime
+          c.wet=wetTime*wet
         }else if(!c.wet&&c.heat>0){
           c.heat=Math.min(1,c.heat+d.step/bed.spread)
         }else if(!c.wet){
@@ -81,5 +88,16 @@ export function fireGrid(){
     return cells.reduce((sum,c)=>sum+(c.enabled?c.fuel:0),0)/cells.filter(c=>c.enabled).length
   }
   reset()
-  return {cells,reset,advance,aerial,saved}
+  function snapshot():Snapshot{
+    return {cooled,patches:cells.map(c=>[c.heat,c.preheat,c.wet,c.fuel])}
+  }
+  function restore(data:Snapshot){
+    cooled=data.cooled
+    cells.forEach((c,i)=>{
+      if(!c.enabled)return
+      ;[c.heat,c.preheat,c.wet,c.fuel]=data.patches[i]
+      c.size=c.heat
+    })
+  }
+  return {cells,reset,advance,aerial,saved,snapshot,restore}
 }

@@ -1,6 +1,6 @@
 # Firehouse · Cedar District
 
-[Play on GitHub Pages](https://mckinnonjason.github.io/Firefight/) · [Development roadmap](./ROADMAP.md)
+[Play on GitHub Pages](https://mckinnonjason.github.io/Firefight/) · [Campaign plan](./CAMPAIGN.md) · [Development roadmap](./ROADMAP.md)
 
 Choose **Sandbox** to try free equipment, or **Career** to earn your way up from spit to a deluge cannon. Trackpad mode uses drag-to-look without locking the pointer. In either mode press Esc for the field guide. Open **Graphics and controls** to change look speed or reduce graphics load. Low uses a smaller render size and turns off shadows. Medium caps pixel ratio at 1 and High caps it at 1.5. Settings are remembered locally.
 
@@ -9,7 +9,7 @@ Choose **Sandbox** to try free equipment, or **Career** to earn your way up from
 1. Aim at the station fire. In Career, walk forward until the dispatch distance is under 5 m. Press F to start spraying, and sweep across any neighboring flames. The first clear earns $100.
 2. Walk through the station's open center bay. Press E at the back bench. In Career press 1 to buy the Squirt, or spend less on individual upgrades. In Sandbox use 1 to cycle through all ten suppression tools at no cost. Press E to leave.
 3. Walk near the purple equipment cases and press E. They fill slots 4–6. Try placing the monitor within 16 m of a fire. It targets nearby flames automatically. Click again to retrieve it.
-4. Follow the orange exclamation point to the next fire. The red truck is marked T. After the drill, an arsonist approaches one of five sites, lights a fire and runs away. The next automatic call will be at a different site.
+4. Choose an orange exclamation point. All five neighborhoods start on fire in Career. The HUD tracks the nearest active incident. Distant fires wait until a responder arrives or water reaches them.
 5. For a custom Sandbox incident, open M, pin an open area away from vehicles and buildings, and press I. This replaces the current call.
 
 ## Controls
@@ -26,19 +26,31 @@ Choose **Sandbox** to try free equipment, or **Career** to earn your way up from
 | H | Take a supply line at the truck, connect at a hydrant or disconnect at either end |
 | E | Pick up, drop, enter, leave or interact |
 | G | Show or hide Career goals and rewards |
+| J | Open or close World Dispatch in Career |
 | M | Toggle map. Click to pin or use arrows and Enter. Shift moves faster. C clears the pin. |
 | N, I | In Sandbox, skip to next incident or ignite the map pin while the map is open |
-| R | Restart the current Career incident, return to the drill in Sandbox, or recall an occupied vehicle |
+| R | Restart the nearest Career incident, return to the drill in Sandbox, or recall an occupied vehicle |
 | B, Enter, X | Preview a watchtower, build it or remove a nearby tower. B exits build mode. |
 | Esc | Pause, read the controls, resume or return to mode selection |
 
 You can steer in the air and tap Space just after leaving a ledge or just before landing. Turn off **Sprint FOV and landing dip** in **Graphics and controls** for a steadier view.
 
-## Cedar Row rescue
+## The Ember Ring campaign
+
+Press **J** anywhere in Career. Close the panel to advance time. The five regional cities are strategic locations. Cedar is the district you can explore on foot and by vehicle.
+
+- **Regional cities** start at 100% fire. Send a crew to Port Azure for $200. Once contained, a city pays a grant. Without police, the Ember Ring can reignite it. Hire police for $160 in Port Azure to catch the local cell after containment. Secured cities generate rebuilding income every 20 seconds of active play. Crew and police levels both increase this income.
+- **Cedar posts** unlock separately the first time you save each neighborhood. Hire a street crew, add a water tank to improve its spray and post police to intercept repeat attacks. Patrols need recovery time between arrests. Your crew works outdoors while you handle indoor flames.
+- **Evidence** comes from saving each of Cedar's five sites and arresting the cell in each of the five regional cities. Open the evidence file under the staffing list to follow the investigation.
+- **Last Signal** unlocks at ten clues. Launch it from World Dispatch, close the panel and contain all five coordinated fires. Police hold each cleared site. Go to the camera desk on the right inside the station and press E to stop the broadcast. The one-time reward is $25,000. Reignition stops permanently. You can still use R for voluntary missions.
+
+## Optional rescues
+
+Each site has its own civilian and evacuation point. Open M for the green crosses. Look for a hiker in Pine Grove, a loader at Freight Depot, a ranger at North Ridge, a mechanic at Mill Street and the resident at Cedar Row. The nearest civilian's marker switches to their safe zone while you carry them.
 
 At Cedar Row, find the orange house numbered 12. Face the front door up close, equip the axe with 2 and hold F for three swings. Switch to 1 and spray a path through the interior. The roof shields these fires from helicopter drops.
 
-Follow the green + to the resident. Press 3 then F, or use E nearby. Carry them out through the front door to the green cross on the east side of the property. You can do this before or after extinguishing the fire. If you clear the fire first, you have 45 seconds to reach the resident. The timer pauses while you carry them. The rescue earns a $300 Career bonus when the fire is out.
+Follow the green + to the resident. Press 3 then F, or use E nearby. Carry them out through the front door to the green cross on the east side of the property. You can do this before or after extinguishing the fire. In Career a rescue pays $300 immediately before upgrades. Carrying someone or throwing them pauses the repeat attack at their site.
 
 You can also run while carrying someone at 80% speed. Press F to throw them toward the green cross. A level throw travels about 8 m. Aim up for more distance or down for less. Landing inside the ring counts as a rescue. If you miss, follow the marker and pick them up again. The rescue timer stays paused during the throw.
 
@@ -48,7 +60,9 @@ The training fire stays on its five trays. Outdoor fires spread through multiple
 
 ## Upgrades and goals
 
-Click Hose, Firefighter, City or Vehicles at the workbench, or use the left and right arrows. Keys 1–4 keep their equipment and recall shortcuts. Keys 5–7 buy one level of the upgrades shown on the current tab. Buy Max spends only what you can afford. In free Sandbox, Buy Max adds ten levels to an uncapped upgrade.
+Click a tab at the station workbench or use the left and right arrows. Keys 1–4 keep their equipment and recall shortcuts. Keys 5–9 buy one level of the upgrades shown on the current tab. Buy Max spends only what you can afford. In free Sandbox, Buy Max adds ten levels to an uncapped upgrade.
+
+There are 30 upgrade tracks. Hose includes foam retention and monitor pressure. Firefighter includes armor, first aid and axe speed. Vehicles buys the actual equipment. Truck and Air tune the vehicles. Water improves the supply line, hydrant reach and mains. Crews and Police improve the entire network. The table below lists the original seven tracks.
 
 The next level costs the starting price multiplied by 1.18 raised to the current level, rounded to whole dollars. Each level adds a fixed amount based on the original stat.
 
@@ -62,7 +76,7 @@ The next level costs the starting price multiplied by 1.18 raised to the current
 | Rescue bonus | +15% | $100 | Unlimited |
 | Hydrant crew power | +10% | $150 | Unlimited |
 
-Every five saved calls increase the district level. Each level adds 15% to base call pay and increases city fire difficulty. The orange marker moves to the next site as soon as a call clears. Results show fuel saved, earnings, rescue status and progress to your next tool. The browser console logs active call seconds and earnings. Late rescues have a separate entry.
+Every five saved calls increase the district level. Each level adds 15% to base call pay and increases the difficulty of newly started fires. Results show fuel saved, earnings, rescue status and progress to your next tool. The browser console logs active call seconds and earnings. Rescues have separate entries.
 
 Press G for goals. They pay automatically once each. Career introduces the truck, watchtowers and aircraft after one, three and five saved calls. Existing equipment remains usable. Sound effects and volume are under **Graphics and controls**.
 
@@ -80,7 +94,7 @@ Enter the center bay and approach the blue screen on the right to use the camera
 
 New players start in Career. City payments fund equipment and vehicle upgrades at the workbench. The game remembers your mode, so switch from Sandbox to Career at the start screen if you previously played for free.
 
-Career saves cash, purchased levels, gear pickups, watchtowers, completed calls, rescues and goal awards locally on this browser. Version 1 saves and backups migrate to version 2 automatically. Sandbox keeps a separate tower layout. Refreshing starts a new drill. Current flames, dropped crates and vehicle positions are temporary. There is no server or cloud sync. Use **Career save files** on the main menu or pause screen to export a JSON backup. Import checks the file and shows its balance, tool and call count before you choose to replace your Career. Trackpad Mode and volume preferences stay on this browser.
+Career saves money, equipment, world progress, regional staff, local posts, clues, rescues and goal awards on this browser. Active fire grids checkpoint every five seconds and on leaving the page. Earlier version 1 and 2 saves keep their existing progress and start the campaign. Sandbox keeps a separate tower layout. Player position, civilians in transit, dropped crates and vehicle positions reset on reload. There is no offline simulation or cloud sync. Use **Career save files** to export or import a JSON backup. Trackpad Mode and volume preferences stay on this browser.
 
 ## Development
 

@@ -3,9 +3,10 @@ import {drill as d} from '../data/config'
 import {fireGrid} from './spread'
 import {calls,fuelBeds} from '../data/district'
 import {economy} from '../data/career'
+import type {Stream} from '../core/posts'
 
 // Camera-facing flame sheets with a bright core and wind-blown tips.
-function flames(scene:T.Scene){
+function flames(scene:T.Object3D){
   const uniforms={clock:{value:0}}
   const material=new T.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,
@@ -41,10 +42,10 @@ function flames(scene:T.Scene){
   return {mesh,uniforms,matrix}
 }
 
-export function fireDrill(scene:T.Scene){
+export function fireDrill(scene:T.Object3D,extra=false){
   const {mesh,uniforms,matrix}=flames(scene)
   const light=new T.PointLight(0xff6015,0,10)
-  scene.add(light)
+  if(!extra)scene.add(light)
   const smoke=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({
     color:0x48576b,transparent:true,opacity:.20,depthWrite:false
   }),25)
@@ -64,7 +65,7 @@ export function fireDrill(scene:T.Scene){
   const fuel=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),45)
   fuel.frustumCulled=false
   scene.add(fuel)
-  for(let i=0;i<5;i++){
+  if(!extra)for(let i=0;i<5;i++){
     const x=d.x+(i-2)*d.spacing
     const base=new T.Mesh(new T.BoxGeometry(1.48,.38,1.6),new T.MeshStandardMaterial({color:0x283346}))
     base.position.set(x,.21,d.z)
@@ -107,8 +108,8 @@ export function fireDrill(scene:T.Scene){
     return distance
   }
   const color=new T.Color()
-  function update(dt:number,time:number,impact:T.Vector3|null,power=1,radius=d.radius,jet?:T.Vector3,roof?:T.Vector3,crew?:T.Vector3,crewScale=1){
-    grid.advance(dt,impact,power,radius,jet,roof,crew,crewScale)
+  function update(dt:number,time:number,impact:T.Vector3|null,power=1,radius=d.radius,jet?:T.Vector3,roof?:T.Vector3,crew?:T.Vector3,crewScale=1,monitor=1,pump=1,wet=1,post?:Stream){
+    grid.advance(dt,impact,power,radius,jet,roof,crew,crewScale,monitor,pump,wet,post)
     if(fuel.visible){
       for(const [i,c] of cells.entries()){
         color.setHex(bed.color).multiplyScalar((.08+.92*c.fuel)*(c.wet>0?.5:1))
@@ -173,5 +174,10 @@ export function fireDrill(scene:T.Scene){
     smoke.instanceMatrix.needsUpdate=true
     return burning
   }
-  return {target,update,reset,cells,aerial:grid.aerial,saved:grid.saved,vapor:()=>vapor}
+  function extinguish(){
+    for(const c of cells)c.heat=c.size=0
+    vapor=0
+    update(0,0,null)
+  }
+  return {target,update,reset,cells,extinguish,aerial:grid.aerial,saved:grid.saved,vapor:()=>vapor,snapshot:grid.snapshot,restore:grid.restore}
 }

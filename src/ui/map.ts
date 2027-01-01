@@ -68,11 +68,11 @@ export function districtMap(){
     }
     pin()
   })
-  function update(pos:Point,yaw:number,truck:Point,call:Point|undefined,items:boolean[],large:boolean,towers:Point[],air?:Point,monitor?:Point,rescue?:Point,pulling=false,showTruck=true,showAir=true){
+  function update(pos:Point,yaw:number,truck:Point,call:Point|undefined,items:boolean[],large:boolean,towers:Point[],air?:Point,monitor?:Point,rescue?:Point,pulling=false,showTruck=true,showAir=true,other:Point[]=[],civilians:Point[]=[]){
     if(large&&!open())cursor={x:pos.x,z:pos.z}
     if(!large&&waypoint&&distance(pos,waypoint)<2)waypoint=undefined
     const key=[pos.x.toFixed(2),pos.z.toFixed(2),yaw.toFixed(3),truck.x,truck.z,call?.x,call?.z,...items,large,monitor?.x,monitor?.z,cursor.x,cursor.z,waypoint?.x,waypoint?.z,air?.x,air?.z,towers.length].join('/')
-    const view=[key,rescue?.x,rescue?.z,pulling,showTruck,showAir].join('|')
+    const view=[key,rescue?.x,rescue?.z,pulling,showTruck,showAir,...other.map(p=>p.x+','+p.z),...civilians.map(p=>p.x+','+p.z)].join('|')
     if(view===previous)return
     previous=view
     root.classList.toggle('expanded',large)
@@ -140,7 +140,9 @@ export function districtMap(){
     pickups.forEach((p,i)=>{if(!items[i])marker(p,'#bc9aff',String(i+4))})
     if(monitor)marker(monitor,'#95ffa1','M')
     if(showTruck)marker(truck,'#ffefac','T')
+    for(const p of other)if(p!==call)marker(p,'#ff9045','!','',!large)
     if(call)marker(call,'#ff6837','!','',true)
+    if(large)for(const p of civilians)marker(p,'#57ffbc','+')
     if(rescue)marker(rescue,'#57ffbc','+','',true)
     if(waypoint)marker(waypoint,'#f4fc75','P','',true)
     if(large){

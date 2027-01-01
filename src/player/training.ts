@@ -10,6 +10,10 @@ import {helicopter} from '../core/aircraft'
 import {towers} from '../core/towers'
 import {engine} from '../core/truck'
 import {fireDrill} from '../fire/drill'
+import {fronts} from '../fire/fronts'
+import type {Stream} from '../core/posts'
+import {advanceWorld,finale,ready} from '../meta/world'
+import {world as w,fleet,civilians} from '../data/world'
 import {water} from '../fire/water'
 import {progress} from '../meta/progress'
 import {backupMenu} from '../meta/backup'
@@ -37,7 +41,27 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
   const ray=new T.Ray(),point=new T.Vector3(),end=new T.Vector3()
   const walls=buildings.map(r=>new T.Box3(new T.Vector3(r.left,0,r.back),new T.Vector3(r.right,r.top,r.front)))
   walls.splice(roofs.length,1,...houseWalls())
-  const mission=rescue(scene,walls)
+  const missions=civilians.map(c=>rescue(scene,walls,c))
+  let mission=missions[0]
+  let city:ReturnType<typeof fronts>|undefined
+  let lastSave=0
+  function checkpoint(){
+    if(!city)return
+    city.checkpoint()
+    account.save()
+    lastSave=time
+  }
+  window.addEventListener('pagehide',checkpoint)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint()})
+  function resident(index:number){
+    const b=account.state().world.local[index]
+    missions[index-1].reset(b.evacuated?0:index)
+    if(index!==rescueSite.index)return
+    if(walls.at(-1)===door.solid)walls.pop()
+    door.reset(!b.evacuated&&!b.clear?rescueSite.index:0)
+    input.doorClosed=door.closed()
+    if(input.doorClosed)walls.push(door.solid)
+  }
   const floor=new T.Plane(new T.Vector3(0,1,0),0)
   const feed=new T.PerspectiveCamera(54,1,.1,220)
   let channel=1,pumping=false
@@ -96,6 +120,31 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
   function update(dt:number){
     const state=account.state(),free=account.free(),pos=camera.position
     const location=input.driving?truck.pos:input.flying?air.pos:pos
+    const boost=(k:Parameters<typeof factor>[1])=>factor(state,k)
+    line.tune(boost('line'),boost('hydrant'))
+    if(!free&&!city&&dt>0){
+      city=fronts(scene,fire,state)
+      for(const c of civilians)resident(c.index)
+      notify(state.world.victory?'Ember Ring stopped':state.world.operation?'Last Signal · Operation active':'Ember Ring · J for world dispatch')
+    }
+    if(city&&!input.shop&&city.launchOperation()){
+      checkpoint()
+      notify('Last Signal · Contain the five fires')
+    }
+    const transmit=!!city&&ready(state)
+    const closest=city?.nearest(location)??-1
+    if(city){
+      call=Math.max(0,closest)
+      site=calls[call]
+      district=state.world.local[call].district
+      if(!input.carrying&&!mission.airborne()){
+        let nearest=Infinity
+        for(const m of missions){
+          const p=m.waypoint()
+          if(p&&distance(location,p)<nearest){nearest=distance(location,p);mission=m}
+        }
+      }
+    }
     if(input.map&&free&&input.ignite){
       const pin=map.pin()
       if(pin&&Math.abs(pin.x)<61&&Math.abs(pin.z)<61&&distance(pin,helipad)>10&&
@@ -110,7 +159,9 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     const knowTruck=free||state.completedCalls>=introductions[0].calls||state.truck>0||input.driving
     const knowTowers=free||state.completedCalls>=introductions[1].calls||state.towers.length>0
     const knowAir=free||state.completedCalls>=introductions[2].calls||state.air>0
-    map.update(location,camera.rotation.y,truck.pos,delay?calls[pending]:site,state.items,input.map,state.towers,state.air?air.pos:undefined,kit.monitor.visible?kit.monitor.position:undefined,mission.waypoint(),line.pulling(),knowTruck,knowAir)
+    const active=city?.sites.filter(a=>!a.data.clear)
+    const otherRescues=missions.flatMap(m=>m!==mission&&m.waypoint()?[m.waypoint()!]:[])
+    map.update(location,camera.rotation.y,truck.pos,transmit?desk:city&&closest<0?undefined:delay?calls[pending]:site,state.items,input.map,state.towers,state.air?air.pos:undefined,kit.monitor.visible?kit.monitor.position:undefined,mission.waypoint(),line.pulling(),knowTruck,knowAir,active?.map(a=>a.site),otherRescues)
     hud.update(state,free,input.goals&&!input.map,time)
     if(input.map){sound.mix();return}
     const near=(p:{x:number,z:number},r:number)=>pos.y<3&&distance(p,pos)<r
@@ -145,6 +196,12 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
         input.carrying=true
         input.slot=2
         notify('Carry or throw to the green + outside')
+      }
+      else if(atDesk&&transmit&&finale(state)){
+        checkpoint()
+        hud.earn(w.finalReward)
+        sound.cue('cash')
+        notify('Broadcast stopped · The Ember Ring is down · +$'+w.finalReward)
       }
       else if(atBench)input.shop=true
       else if(atDesk)input.feed=true
@@ -182,20 +239,29 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     let speed=0,flight=''
     if(input.flying){
       if(input.reset)air.park()
-      flight=air.fly(camera,dt,state.air,input.throttle,input.steer,input.vertical,input.drop)
+      flight=air.fly(camera,dt,state.air,input.throttle,input.steer,input.vertical,input.drop,boost('rotor'),boost('lift'),boost('refill'))
     }else if(input.driving){
       if(input.reset)truck.park()
-      speed=truck.drive(dt,camera,input.throttle,input.steer,state.truck)
+      speed=truck.drive(dt,camera,input.throttle,input.steer,state.truck,boost('engine'),boost('torque'),boost('steering'))
     }else if(input.reset){
       resetBoxes()
-      dispatch(free?0:call)
+      if(city){
+        const reset=calls.reduce((best,c,index)=>distance(pos,c)<distance(pos,calls[best])?index:best,0)
+        const repeat=state.world.victory&&state.world.local[reset].clear
+        city.restart(reset)
+        if(repeat&&reset&&!input.carrying&&!mission.airborne()&&state.world.local[reset].evacuated){
+          state.world.local[reset].evacuated=false
+          resident(reset)
+        }else if(reset===rescueSite.index&&!input.carrying&&!mission.airborne())resident(reset)
+        checkpoint()
+      }else dispatch(0)
     }
     if(input.driving&&input.drop){
       if(state.truck===2)pumping=!pumping
       else notify('Upgrade to Pumper at the workbench')
     }
     if(!input.driving)pumping=false
-    const splash=air.update(dt,state.air,input.flying)
+    const splash=air.update(dt,state.air,input.flying,boost('bucket'))
     input.drop=false
     const previousTowers=state.towers.length
     const blueprint=watch.update(pos,camera.rotation,input.build,input.place,input.remove,truck.pos)
@@ -203,13 +269,44 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     input.place=input.remove=false
     if(input.next&&free)dispatch((call+1)%calls.length)
     input.next=input.reset=false
+    for(const m of missions)if(m!==mission)m.update(pos,time,false,dt)
     if(mission.update(pos,time,!input.driving&&!input.flying,dt)){
       if(input.carrying)input.slot=0
       input.carrying=false
       if(delay)delay=Math.min(delay,e.delay)
       notify('Resident safe')
+      if(city&&!state.world.local[mission.site.index].evacuated){
+        state.world.local[mission.site.index].evacuated=true
+        state.rescues++
+        const cash=rescuePay(state)
+        state.money+=cash
+        const reward=awardGoals(state)
+        hud.earn(cash+reward.amount)
+        notify(mission.site.name+' safe · Rescue +$'+cash)
+        sound.cue('cash')
+        console.info('[Firefight]',{event:'resident',earned:cash+reward.amount})
+        checkpoint()
+      }
     }
-    const nextCall=people.update(dt,time,delay)
+    if(city){
+      const report=advanceWorld(state,dt)
+      if(report.cash){hud.earn(report.cash);sound.cue('cash')}
+      if(report.events.length)notify(report.events.join(' · '))
+      const ignited=city.timers(dt,input.carrying||mission.airborne()?mission.site.index:0,(i,cash)=>{
+        notify(calls[i].name+' · Patrol stopped an arsonist')
+        hud.earn(cash)
+        sound.cue('cash')
+        checkpoint()
+      })
+      for(const index of ignited){
+        people.start(index)
+        state.world.local[index].evacuated=false
+        resident(index)
+        notify('Arson reported · '+calls[index].name)
+      }
+      if(ignited.length||report.cash||time-lastSave>w.checkpoint)checkpoint()
+    }
+    const nextCall=people.update(dt,time,delay,city&&state.world.local.map(a=>a.timer),!!city&&state.world.victory,city&&state.world.local.map(a=>a.rest>a.timer&&a.clear))
     if(delay&&!input.carrying&&!mission.airborne()){
       delay=Math.max(0,delay-dt)
       if(!delay)dispatch(nextCall)
@@ -239,7 +336,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     const empty=slot>2&&!state.items[slot-3]
     const using=!away&&!empty&&(input.latched||input.held||input.use)
     if(slot===1 && using && swing<=0){
-      swing=d.swingTime
+      swing=d.swingTime/boost('axe')
       if(facingDoor){
         const left=door.strike()
         if(!left){
@@ -273,26 +370,60 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     const fov=zoom?22:graphics.fov+(away?0:input.runFov)
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
     const spraying=using && slot===0
-    const muzzle=gear.pose(empty?2:slot,time,spraying,Math.sin(Math.PI*swing/d.swingTime),!!held,camera.aspect,state.tier,input.carrying)
+    const muzzle=gear.pose(empty?2:slot,time,spraying,Math.sin(Math.PI*swing*boost('axe')/d.swingTime),!!held,camera.aspect,state.tier,input.carrying)
     muzzle.applyQuaternion(camera.quaternion).add(pos)
-    if(spraying)distanceToHit=fire.target(ray,distanceToHit)
+    const incidents=city?city.sites.filter(a=>!a.data.clear).map(a=>a.fire):[fire]
+    if(spraying)for(const f of incidents)distanceToHit=f.target(ray,distanceToHit)
     ray.at(distanceToHit,end)
     const hit=spraying&&distanceToHit<tier.range
     spray(muzzle,end,time,spraying,hit,state.tier)
-    const jet=kit.spray(time,fire.cells,walls)
-    if(splash)fire.aerial(splash,aircraft[state.air].radius)
-    const roofJet=truck.suppress(time,pumping,fire.cells,walls)
-    const crew=line.update(time,pos,fire.cells,walls)
-    burning=fire.update(dt,time,hit?end:null,tier.power,tier.radius,jet,roofJet,crew,factor(state,'crew'))
-    sound.mix(dt,spraying||!!roofJet,fire.vapor(),burning?distance(location,site):Infinity)
-    const life=vitals(dt,pos,fire.cells,input.driving||input.flying)
+    const cells=incidents.flatMap(f=>f.cells)
+    const jet=kit.spray(time,cells,walls)
+    if(splash)for(const f of incidents)f.aerial(splash,aircraft[state.air].radius*boost('bucket'))
+    const roofJet=truck.suppress(time,pumping,cells,walls,fleet.truckRange*boost('turret'))
+    const crew=line.update(time,pos,cells,walls)
+    const impact=hit?end:null
+    const simulate=(f:typeof fire,step:number,post?:Stream)=>f.update(step,time,impact,tier.power,tier.radius,jet,roofJet,crew,boost('crew')*boost('mains'),boost('monitor'),boost('pump'),boost('wet'),post)
+    if(city){
+      burning=0
+      for(const a of city.sites){
+        const post=a.support(time)
+        if(a.data.clear)continue
+        const step=post||city.engaged(a.i,location,[impact,jet,roofJet,crew,splash])?dt:0
+        a.data.elapsed+=step
+        const count=simulate(a.fire,step,post)
+        if(a.i===call)burning=count
+        if(count)continue
+        const fraction=a.fire.saved()
+        if(state.world.operation&&a.i&&!fraction){
+          city.restart(a.i)
+          notify(a.site.name+' · Fire spreading again')
+          continue
+        }
+        const clue=city.finish(a.i,fraction)
+        const cash=payout(state,a.site.pay,fraction,a.data.district)
+        state.money+=cash
+        if(fraction){state.completedCalls++;sound.cue('out')}
+        const reward=awardGoals(state)
+        const total=cash+reward.amount
+        if(total){hud.earn(total);sound.cue('cash')}
+        const labels:string[]=reward.won.map(g=>g.label)
+        if(clue)labels.push(a.site.name+' evidence · J')
+        hud.show(state,time,fraction,a.i?(a.data.evacuated?'Evacuated':'Rescue still available'):a.site.name,cash,0,reward.amount,labels,false)
+        console.info('[Firefight]',{event:'call',site:a.site.name,seconds:Math.round(a.data.elapsed),earned:total})
+        if(a.i===call)input.latched=false
+        checkpoint()
+      }
+    }else burning=simulate(fire,dt)
+    sound.mix(dt,spraying||!!roofJet,Math.max(0,...incidents.map(f=>f.vapor())),burning?distance(location,site):Infinity)
+    const life=vitals(dt,pos,cells,input.driving||input.flying,boost('armor'),boost('recover'))
     write('healthValue',life.hp+' HP')
     el('health').style.setProperty('--life',life.hp+'%')
     el('hud').classList.toggle('scorched',life.contact)
     if(life.dead){
       pos.set(...player.spawn)
       camera.rotation.set(player.aimPitch,player.yaw,0,'YXZ')
-      if(input.carrying)mission.reset(call)
+      if(input.carrying)mission.reset(mission.site.index)
       if(held){held.group.visible=true;held=undefined}
       if(line.pulling())line.release()
       input.held=input.latched=input.carrying=input.feed=input.build=false
@@ -300,7 +431,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
       input.respawn=true
       notify('Downed by fire  /  Respawned at station')
     }
-    const finished=!burning&&!delay
+    const finished=!city&&!burning&&!delay
     if(finished){
       pending=people.choose(call)
       delay=mission.waypoint()?rescueSite.grace:e.delay
@@ -330,9 +461,13 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     }
     const objective=delay?'CLEAR   /   '+calls[pending].name+' in '+Math.ceil(delay)+'s':site.name.toUpperCase()+'  ·  '+Math.round(distance(location,site))+' m\n'+burning+' ACTIVE  /  '+(free?'N · Next':'Up to $'+payout(state,site.pay,1,district))
     const rescueTarget=mission.waypoint()
-    const inside=fire.cells.some(c=>c.inside&&c.heat>0)
-    const rescueInfo=rescueTarget?'\n+ '+(input.carrying||mission.airborne()?'Safe zone':'Resident')+' · '+Math.round(distance(location,rescueTarget))+' m':''
-    write('goal',objective+rescueInfo+(inside?'\nHouse 12  /  '+(door.closed()?'Axe required':'Interior fire'):''))
+    const inside=call===rescueSite.index&&cells.some(c=>c.inside&&c.heat>0)
+    const rescueInfo=rescueTarget?'\n+ '+(input.carrying||mission.airborne()?'Safe zone':mission.site.name)+' · '+Math.round(distance(location,rescueTarget))+' m':''
+    const threat=city&&!state.world.victory&&!state.world.operation?city.sites.find(a=>a.i&&a.data.clear&&a.data.timer<=w.warning):undefined
+    const headline=transmit?'LAST SIGNAL · E at camera desk\nStation · '+Math.round(distance(location,desk))+' m':
+      (city&&state.world.operation?'LAST SIGNAL · '+state.world.local.slice(1).filter(a=>!a.clear).length+' left\n':'')+
+      (city&&closest<0?'CEDAR CLEAR · J for world dispatch':objective)+(threat?'\nThreat · '+threat.site.name+' in '+Math.ceil(threat.data.timer)+'s':'')
+    write('goal',headline+rescueInfo+(inside?'\nHouse 12  /  '+(door.closed()?'Axe required':'Interior fire'):''))
     write('supply',away||!knowTruck?'':line.hint(pos,atTruck))
     const prompt=held?'F or E  ·  Drop on clear ground':facingDoor?'2 · Axe   /   F · Chop door   /   '+door.remaining()+' hits left':atBench?'E  ·  Open workbench':atDesk?'E  ·  Camera desk':
       pickup>=0?'E  ·  Collect '+pickups[pickup].name:atTruck&&knowTruck?'E  ·  Drive truck':target?'E  ·  Pick up crate   /   Axe to break':
@@ -342,8 +477,9 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
         delay&&!free&&!rescueTarget?'Workbench · Gold B on map':'', '', '',...pickups.map(p=>p.help)][slot]
     write('hint',input.build?blueprint:input.flying?flight:input.driving?speed+' km/h  ·  WASD drive  /  E exit  /  R return'+(state.truck===2?'  /  F pump '+(pumping?'ON':'OFF'):''):
       input.feed?'CAM 0'+channel+'  ·  1 Yard  /  2 Incident  /  3 Forest'+(knowTowers?'  /  4–6 Towers':'')+'  /  E exit':
-      input.carrying?'Carrying resident  /  F · Throw toward green +':
-      mission.reachable(pos)&&!held?'E  ·  Carry resident':atAir&&knowAir&&!held?'E  ·  Fly helicopter':prompt)
+      input.carrying?'Carrying '+mission.site.name.toLowerCase()+'  /  F · Throw toward green +':
+      atDesk&&transmit&&!held?'E · Send evidence and stop the broadcast':
+      mission.reachable(pos)&&!held?'E  ·  Carry '+mission.site.name.toLowerCase():atAir&&knowAir&&!held?'E  ·  Fly helicopter':prompt)
     if(away)write('motion','')
     document.querySelector('nav')!.hidden=away
     document.querySelector('i')!.hidden=away

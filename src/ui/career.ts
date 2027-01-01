@@ -3,6 +3,7 @@ import {flourish} from '../data/effects'
 import {tiers} from '../data/district'
 import type {Career} from '../meta/backup'
 import {level} from '../meta/economy'
+import {clues,required} from '../meta/world'
 
 export function careerHud(){
   const el=(id:string)=>document.getElementById(id)!
@@ -11,14 +12,14 @@ export function careerHud(){
   function update(s:Career,free:boolean,show:boolean,time:number){
     results.hidden=time>=until
     list.hidden=free||!show
-    const key=[s.completedCalls,s.money,s.tier,s.rescues,free,s.claimed.length].join('/')
+    const key=[s.completedCalls,s.money,s.tier,s.rescues,free,s.claimed.length,s.world.victory,clues(s)].join('/')
     if(key===previous)return
     previous=key
     const next=tiers[s.tier+1],toLevel=e.callsPerLevel-s.completedCalls%e.callsPerLevel
     const tip=introductions.find(i=>i.calls>s.completedCalls)
     el('horizon').textContent=free?'':next?next.name+' · '+(s.money>=next.price?'Ready at bench':'$'+(next.price-s.money)+' to go'):
       tip?tip.label+' in '+(tip.calls-s.completedCalls)+' calls':'District '+(level(s)+1)+' in '+toLevel+' calls'
-    el('controls').textContent=free?'B · Build   /   Esc · Guide':'G · Goals   /   Esc · Guide'
+    el('controls').textContent=free?'B · Build   /   Esc · Guide':'G · Goals  /  J · World '+(s.world.victory?'✓':clues(s)+'/'+required)
     list.innerHTML=`<strong>DISTRICT ${level(s)} · ${toLevel} to next level</strong>`+
       goals.map(g=>`<div class="${s.claimed.includes(g.label)?'done':''}">${g.label} · ${s.claimed.includes(g.label)?'✓ +$'+g.reward:Math.min(s[g.stat],g.target)+' / '+g.target+' · $'+g.reward}</div>`).join('')
   }
@@ -26,7 +27,7 @@ export function careerHud(){
     const next=tiers[s.tier+1]
     const lines=[saved?'FIRE OUT':'BURNED OUT',Math.round(saved*100)+'% fuel saved  ·  '+rescue]
     if(!free){
-      lines.push('City $'+pay+'  ·  Rescue $'+bonus+'  ·  Goals $'+rewards)
+      lines.push('City $'+pay+(bonus?'  ·  Rescue $'+bonus:'')+(rewards?'  ·  Goals $'+rewards:''))
       if(won.length)lines.push('✓ '+won.join(' · '))
       const intro=introductions.find(i=>i.calls===s.completedCalls)
       if(intro&&saved)lines.push(intro.tip)

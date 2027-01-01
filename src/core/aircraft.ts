@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {aircraft,extent,helipad,distance} from '../data/district'
 import {buildings} from '../player/movement'
+import {fleet} from '../data/world'
 
 export function helicopter(scene:T.Scene){
   const body=new T.Group(),rotor=new T.Group()
@@ -65,7 +66,7 @@ export function helicopter(scene:T.Scene){
     body.rotation.y=Math.PI/2
   }
   park()
-  function update(dt:number,level:number,flying:boolean){
+  function update(dt:number,level:number,flying:boolean,bucket=1){
     body.visible=level>0
     tank.visible=level===2
     spool=T.MathUtils.damp(spool,flying?15:0,3,dt)
@@ -73,14 +74,14 @@ export function helicopter(scene:T.Scene){
     cooldown=Math.max(0,cooldown-dt)
     reticle.visible=flying&&pos.y>2
     reticle.position.set(pos.x,.12,pos.z)
-    reticle.scale.setScalar(aircraft[level].radius)
+    reticle.scale.setScalar(aircraft[level].radius*bucket)
     reticle.material.color.setHex(cooldown?0xffac42:0x75faff)
     drops.visible=falling>0
     if(falling>0){
       falling=Math.max(0,falling-dt)
       const t=1-falling/.85
       for(let i=0;i<90;i++){
-        const r=(i%10)*.1*aircraft[level].radius*t
+        const r=(i%10)*.1*aircraft[level].radius*bucket*t
         matrix.makeTranslation(release.x+r*Math.cos(i*2.4),release.y*(1-t*t)+Math.sin(i)*.4,release.z+r*Math.sin(i*2.4))
         drops.setMatrixAt(i,matrix)
       }
@@ -93,10 +94,10 @@ export function helicopter(scene:T.Scene){
     camera.rotation.set(-.54,body.rotation.y-Math.PI,0,'YXZ')
     velocity.set(0,0,0)
   }
-  function fly(camera:T.PerspectiveCamera,dt:number,level:number,forward:number,left:number,vertical:number,drop:boolean){
+  function fly(camera:T.PerspectiveCamera,dt:number,level:number,forward:number,left:number,vertical:number,drop:boolean,rotor=1,lift=1,refill=1){
     const yaw=camera.rotation.y
     const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
-    desired.set(dx*forward+dz*left,0,dz*forward-dx*left).normalize().multiplyScalar(aircraft[level].speed)
+    desired.set(dx*forward+dz*left,0,dz*forward-dx*left).normalize().multiplyScalar(aircraft[level].speed*rotor)
     velocity.lerp(desired,1-Math.exp(-6*dt))
     if(pos.y<=1)velocity.set(0,0,0)
     if(desired.lengthSq()>0){
@@ -107,7 +108,7 @@ export function helicopter(scene:T.Scene){
     const z=T.MathUtils.clamp(pos.z+velocity.z*dt,6-extent,extent-6)
     const floor=(x:number,z:number)=>Math.max(0,...buildings.map(b=>x>b.left-4&&x<b.right+4&&z>b.back-4&&z<b.front+4?b.top+2:0))
     if(pos.y>1 && pos.y>=floor(x,z))pos.set(x,pos.y,z)
-    pos.y=T.MathUtils.clamp(pos.y+vertical*dt*9,floor(pos.x,pos.z),36)
+    pos.y=T.MathUtils.clamp(pos.y+vertical*dt*fleet.climb*lift,floor(pos.x,pos.z),36)
     const follow=13+pos.y*.46
     camera.rotation.x=T.MathUtils.clamp(camera.rotation.x,-1.46,Math.asin(Math.min(.86,(pos.y+1)/follow)))
     camera.getWorldDirection(desired)
@@ -116,7 +117,7 @@ export function helicopter(scene:T.Scene){
     if(drop && !cooldown && pos.y>2){
       release.copy(pos)
       falling=.85
-      cooldown=2.5
+      cooldown=fleet.refill/refill
     }
     return Math.round(pos.y)+' m  /  Space rise · Shift land · F '+(cooldown?cooldown.toFixed(1)+'s':'drop')+' · E exit on ground'
   }

@@ -1,8 +1,15 @@
 # Firehouse development plan
 
+## Current direction · The world fire
+
+This campaign takes priority over the older feature list below. The detailed milestone plan is in [CAMPAIGN.md](./CAMPAIGN.md). Keep the short, hands-on rescue loop inside a much longer strategy game. Every district can burn, a crew can take over work the player has mastered, and the investigation changes which fires can come back. Keep Sandbox independent.
+
 The long-term game combines a free building sandbox with a career that grows from improvised firefighting to managing a regional rescue service. The two modes share the same world and controls. Keep a fast route into free play for people who want to experiment. Keep purchases and progression local, with no paid content.
 
 ## Playable now
+
+- The Ember Ring campaign with five simultaneous Cedar incidents, five rescues, five regional cities managed from World Dispatch, evidence collection and the Last Signal operation.
+- Thirty upgrade tracks, permanent staffing, local police patrols, street crews and water tanks. Crews earn grants for containment and secured cities generate rebuilding income.
 
 - North-up minimap, expanded district map, interactive pins, live alerts, six equipment slots and three field pickups.
 - Locally saved Career by default, free Sandbox, ten water tools, a walk-in workbench, one training drill and five dispatch locations with roaming arsonists.

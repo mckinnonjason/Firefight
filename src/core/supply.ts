@@ -14,6 +14,11 @@ export function supply(scene:T.Scene,truck:T.Vector3){
   const anchor=new T.Vector3(),port=new T.Vector3(),up=new T.Vector3(0,1,0)
   const a=new T.Vector3(),b=new T.Vector3(),v=new T.Vector3(),obj=new T.Object3D()
   let pulling=false,connected=false
+  let reach=hose.reach,attack=hose.attack
+  function tune(lineScale:number,nozzle:number){
+    reach=hose.reach*lineScale
+    attack=hose.attack*nozzle
+  }
   function release(){
     connected=pulling=false
     helper.body.visible=line.visible=false
@@ -33,18 +38,18 @@ export function supply(scene:T.Scene,truck:T.Vector3){
       port.copy(truck)
       return 'Walk to a blue hydrant on the map  ·  H connect'
     }
-    if(distance(pos,hydrant)<=hose.attach&&distance(hydrant,truck)<=hose.reach&&pos.y<3){
+    if(distance(pos,hydrant)<=hose.attach&&distance(hydrant,truck)<=reach&&pos.y<3){
       connected=true
       pulling=false
       anchor.set(hydrant.x,.7,hydrant.z)
       return 'Hydrant connected  /  Firefighter on duty'
     }
     if(nearTruck){release();return 'Supply hose returned'}
-    return 'Move closer to a hydrant within '+hose.reach+' m of the truck'
+    return 'Move closer to a hydrant within '+Math.round(reach)+' m of the truck'
   }
   function update(time:number,pos:T.Vector3,cells:{heat:number,position:T.Vector3}[],walls:T.Box3[]){
     if(!pulling&&!connected)return
-    if(distance(truck,port)>.2||(pulling&&distance(truck,pos)>hose.reach)){
+    if(distance(truck,port)>.2||(pulling&&distance(truck,pos)>reach)){
       release()
       return
     }
@@ -68,7 +73,7 @@ export function supply(scene:T.Scene,truck:T.Vector3){
     helper.body.visible=true
     helper.body.position.set(anchor.x+Math.sign(anchor.x)*1.1,0,anchor.z)
     start.copy(helper.body.position).y=1.04
-    let best=hose.attack
+    let best=attack
     for(const c of cells){
       const range=distance(c.position,start)
       if(c.heat<=0||range>=best)continue
@@ -78,15 +83,15 @@ export function supply(scene:T.Scene,truck:T.Vector3){
       best=range
       end.copy(c.position).y=1
     }
-    const firing=best<hose.attack
+    const firing=best<attack
     if(firing)helper.body.rotation.y=Math.atan2(end.x-start.x,end.z-start.z)
     jet(start,end,time,firing,true)
     if(firing)return end
   }
   function hint(pos:T.Vector3,nearTruck:boolean){
     if(connected)return nearTruck||distance(pos,anchor)<hose.attach?'H · Disconnect crew':'Crew on duty'
-    if(pulling)return 'H · Connect hydrant  /  '+Math.round(distance(pos,closest(pos)))+' m away  /  '+Math.ceil(hose.reach-distance(pos,truck))+' m line left'
+    if(pulling)return 'H · Connect hydrant  /  '+Math.round(distance(pos,closest(pos)))+' m away  /  '+Math.ceil(reach-distance(pos,truck))+' m line left'
     return nearTruck?'H · Pull supply hose':''
   }
-  return {action,release,update,hint,pulling:()=>pulling,connected:()=>connected}
+  return {action,release,update,hint,tune,pulling:()=>pulling,connected:()=>connected}
 }

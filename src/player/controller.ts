@@ -17,7 +17,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     use:false,reset:false,free:false,build:false,place:false,remove:false,
     flying:false,vertical:0,drop:false,ignite:false,carrying:false,
     doorClosed:false,hose:false,respawn:false,runFov:0,landingDip:0,runScale:1,
-    goals:false,tabStep:0,closeShop
+    goals:false,tabStep:0,closeShop,command:false
   }
   const trackpad=document.querySelector<HTMLInputElement>('#trackpad')!
   const effects=document.querySelector<HTMLInputElement>('#motionEffects')!
@@ -27,7 +27,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   }
   const active=()=>input.shop||input.free||document.pointerLockElement===canvas
   function closeShop(){
-    input.shop=false
+    input.shop=input.command=false
     document.querySelector<HTMLElement>('#panel')!.hidden=true
     if(!input.free&&document.pointerLockElement!==canvas){
       canvas.requestPointerLock()?.catch(()=>syncMenu())
@@ -48,7 +48,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   function syncMenu(){
     drag=undefined
     input.map=input.shop=input.feed=input.interact=false
-    input.goals=false
+    input.goals=input.command=false
     input.build=input.place=input.remove=input.drop=input.next=input.ignite=input.hose=false
     input.choice=0
     document.querySelector<HTMLElement>('#panel')!.hidden=true
@@ -100,12 +100,18 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
       return
     }
     if(input.shop||input.feed){
-      if(e.code==='KeyE'){if(input.shop)closeShop();else input.feed=false}
+      if(e.code==='KeyE'||input.command&&e.code==='KeyJ'){if(input.shop)closeShop();else input.feed=false}
       else if(input.shop&&e.code.startsWith('Arrow'))input.tabStep=e.code==='ArrowRight'?1:-1
-      else if(/^Digit[1-7]$/.test(e.code))input.choice=Number(e.code.slice(-1))
+      else if(/^Digit[1-9]$/.test(e.code))input.choice=Number(e.code.slice(-1))
       return
     }
     if(e.code==='KeyG'){input.goals=!input.goals;return}
+    if(e.code==='KeyJ'&&!input.build){
+      keys.clear()
+      input.held=input.latched=input.use=jump=auto=false
+      input.command=input.shop=true
+      return
+    }
     if(input.carrying){
       if(e.code==='KeyF')input.use=true
       keys.add(e.code)

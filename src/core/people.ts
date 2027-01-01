@@ -42,11 +42,13 @@ export function cityPeople(scene:T.Scene){
     last=index
     escape=index?3:0
   }
-  function update(dt:number,time:number,delay:number){
+  function update(dt:number,time:number,delay:number,timers?:number[],victory=false,detained?:boolean[]){
     escape=Math.max(0,escape-dt)
     for(const a of agents){
+      a.body.visible=!victory&&!detained?.[a.index]
       const pos=a.body.position,phase=time*.49+a.phase
-      const dist=a.index===pending&&delay>0?Math.min(1,delay/4):a.index===last&&escape?1-escape/3:1
+      const remaining=timers?.[a.index]??(a.index===pending?delay:0)
+      const dist=remaining>0?Math.min(1,remaining/4):a.index===last&&escape?1-escape/3:1
       const tx=a.site.x+Math.sin(phase)*5*dist
       const tz=a.site.z+(a.site.name==='Freight Depot'?-1:1)*(4+Math.cos(phase)*1.2)*dist
       a.body.rotation.y=Math.atan2(tx-pos.x,tz-pos.z)

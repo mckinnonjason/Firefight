@@ -2,6 +2,7 @@ import * as T from 'three'
 import {garage,truckLevels,distance,houses,extent} from '../data/district'
 import {roofs} from '../data/config'
 import {water} from '../fire/water'
+import {fleet} from '../data/world'
 
 export function engine(scene:T.Scene){
   const body=new T.Group()
@@ -80,9 +81,9 @@ export function engine(scene:T.Scene){
     tank.visible=nozzle.visible=base.visible=level>=2
   }
   const start=new T.Vector3(),end=new T.Vector3(),hit=new T.Vector3()
-  function suppress(time:number,on:boolean,cells:{heat:number,position:T.Vector3}[],walls:T.Box3[]){
+  function suppress(time:number,on:boolean,cells:{heat:number,position:T.Vector3}[],walls:T.Box3[],rangeLimit=fleet.truckRange){
     start.set(0,3.15,-1).applyQuaternion(body.quaternion).add(pos)
-    let best=24
+    let best=rangeLimit
     if(on&&nozzle.visible)for(const c of cells){
       const range=distance(start,c.position)
       if(c.heat<=0||range>=best)continue
@@ -91,16 +92,16 @@ export function engine(scene:T.Scene){
       best=range
       end.copy(c.position).y=1
     }
-    jet(start,end,time,best<24,true,8)
-    if(best<24){
+    jet(start,end,time,best<rangeLimit,true,8)
+    if(best<rangeLimit){
       nozzle.rotation.y=Math.atan2(end.x-start.x,end.z-start.z)-body.rotation.y
       return end
     }
   }
-  function drive(dt:number,camera:T.PerspectiveCamera,throttle:number,steer:number,level:number){
-    const max=truckLevels[level].speed
-    speed=T.MathUtils.damp(speed,throttle*max*(throttle<0?.48:1),throttle?2.5:5,dt)
-    body.rotation.y+=steer*dt*1.8*(speed<-.1?-1:1)
+  function drive(dt:number,camera:T.PerspectiveCamera,throttle:number,steer:number,level:number,engine=1,torque=1,steering=1){
+    const max=truckLevels[level].speed*engine
+    speed=T.MathUtils.damp(speed,throttle*max*(throttle<0?.48:1),throttle?fleet.acceleration*torque:5,dt)
+    body.rotation.y+=steer*dt*fleet.turn*steering*(speed<-.1?-1:1)
     const dx=Math.sin(body.rotation.y),dz=Math.cos(body.rotation.y)
     const x=pos.x+dx*speed*dt,z=pos.z+dz*speed*dt
     if(clear(x,z,2.86))pos.set(x,0,z)
