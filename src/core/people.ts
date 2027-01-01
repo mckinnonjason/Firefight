@@ -35,6 +35,7 @@ export function cityPeople(scene:T.Scene){
   function choose(previous:number){
     const candidates=agents.filter(a=>a.index!==previous)
     pending=candidates[Math.floor(Math.random()*candidates.length)].index
+    return pending
   }
   function start(index:number){
     pending=0

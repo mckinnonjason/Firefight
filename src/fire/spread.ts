@@ -1,5 +1,6 @@
 import {Vector3} from 'three'
 import {drill as d} from '../data/config'
+import {economy as e} from '../data/career'
 import {calls,fuelBeds,distance,indoorFires,rescueSite,type Point} from '../data/district'
 
 export function fireGrid(){
@@ -7,9 +8,12 @@ export function fireGrid(){
     position:new Vector3(),heat:0,preheat:0,wet:0,size:0,fuel:1,enabled:false,inside:false,
     adjacent:[i-5,i+5,...(i%5?[i-1]:[]),...(i%5!==4?[i+1]:[])].filter(n=>n>=0&&n<15)
   }))
-  let index=0,elapsed=0,cooled=false
-  function reset(n=0,site:Point=calls[n]){
+  let index=0,elapsed=0,cooled=false,resistance=1,wetTime=d.wetTime
+  function reset(n=0,site:Point=calls[n],district=0){
     index=n
+    const city=n>0&&district>0
+    wetTime=city?e.cityWetTime:d.wetTime
+    resistance=city?e.cityResistance*(1+Math.min(e.maxHeatBonus,(district-1)*e.levelHeat)):1
     const bed=fuelBeds[n]
     elapsed=0
     cooled=false
@@ -27,15 +31,21 @@ export function fireGrid(){
       c.fuel=1
       c.preheat=c.wet=0
     })
+    if(city){
+      const center=cells.find(c=>c.heat>0)!
+      const patches=cells.filter(c=>c.enabled&&!c.inside)
+        .sort((a,b)=>distance(a.position,center.position)-distance(b.position,center.position))
+      for(const c of patches.slice(0,e.initialFires+district-1))c.heat=c.size=1
+    }
   }
   function aerial(point:Point,radius:number){
     for(const c of cells)if(c.enabled&&!c.inside&&distance(point,c.position)<=radius){
       if(c.heat>0)cooled=true
       c.heat=c.preheat=0
-      c.wet=d.wetTime
+      c.wet=wetTime
     }
   }
-  function advance(dt:number,impact:Vector3|null,power:number,radius:number,jet?:Point,roof?:Point,crew?:Point){
+  function advance(dt:number,impact:Vector3|null,power:number,radius:number,jet?:Point,roof?:Point,crew?:Point,crewScale=1){
     const bed=fuelBeds[index]
     elapsed+=dt
     while(elapsed+1e-9>=d.step){
@@ -45,15 +55,15 @@ export function fireGrid(){
         if(!c.enabled||c.fuel<=0)continue
         const hit=impact&&impact.y<4&&distance(impact,c.position)<radius&&
           (index!==rescueSite.index||c.inside===(impact.z<8))
-        const flow=(hit?power:0)+(jet&&distance(jet,c.position)<1?.48:0)+(roof&&distance(roof,c.position)<1.7?1.25:0)+(crew&&distance(crew,c.position)<1.5?.86:0)
+        const flow=(hit?power:0)+(jet&&distance(jet,c.position)<1?.48:0)+(roof&&distance(roof,c.position)<1.7?1.25:0)+(crew&&distance(crew,c.position)<1.5?e.baseCrew*crewScale:0)
         c.fuel=Math.max(0,c.fuel-c.heat*d.step/bed.seconds)
         c.wet=Math.max(0,c.wet-d.step)
         if(!c.fuel)c.heat=0
         else if(flow){
           if(c.heat>0)cooled=true
-          c.heat=Math.max(0,c.heat-d.step*flow)
+          c.heat=Math.max(0,c.heat-d.step*flow/resistance)
           c.preheat=0
-          c.wet=d.wetTime
+          c.wet=wetTime
         }else if(!c.wet&&c.heat>0){
           c.heat=Math.min(1,c.heat+d.step/bed.spread)
         }else if(!c.wet){

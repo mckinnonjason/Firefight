@@ -68,11 +68,11 @@ export function districtMap(){
     }
     pin()
   })
-  function update(pos:Point,yaw:number,truck:Point,call:Point|undefined,items:boolean[],large:boolean,towers:Point[],air?:Point,monitor?:Point,rescue?:Point,pulling=false){
+  function update(pos:Point,yaw:number,truck:Point,call:Point|undefined,items:boolean[],large:boolean,towers:Point[],air?:Point,monitor?:Point,rescue?:Point,pulling=false,showTruck=true,showAir=true){
     if(large&&!open())cursor={x:pos.x,z:pos.z}
     if(!large&&waypoint&&distance(pos,waypoint)<2)waypoint=undefined
     const key=[pos.x.toFixed(2),pos.z.toFixed(2),yaw.toFixed(3),truck.x,truck.z,call?.x,call?.z,...items,large,monitor?.x,monitor?.z,cursor.x,cursor.z,waypoint?.x,waypoint?.z,air?.x,air?.z,towers.length].join('/')
-    const view=key+'|'+rescue?.x+'|'+pulling
+    const view=[key,rescue?.x,rescue?.z,pulling,showTruck,showAir].join('|')
     if(view===previous)return
     previous=view
     root.classList.toggle('expanded',large)
@@ -132,14 +132,14 @@ export function districtMap(){
         ctx.fillText(label,x,y+47)
       }
     }
-    if(large||pulling)for(const h of hydrants)marker(h,'#55baff','W')
+    if((large&&showTruck)||pulling)for(const h of hydrants)marker(h,'#55baff','W')
     marker(bench,'#ffda76','B','Workbench')
-    marker(helipad,'#ffda76','H')
+    if(showAir)marker(helipad,'#ffda76','H')
     if(air&&distance(air,helipad)>4)marker(air,'#ffda76','H')
     towers.forEach((t,i)=>marker(t,'#8fffd2','C'+(i+4)))
     pickups.forEach((p,i)=>{if(!items[i])marker(p,'#bc9aff',String(i+4))})
     if(monitor)marker(monitor,'#95ffa1','M')
-    marker(truck,'#ffefac','T')
+    if(showTruck)marker(truck,'#ffefac','T')
     if(call)marker(call,'#ff6837','!','',true)
     if(rescue)marker(rescue,'#57ffbc','+','',true)
     if(waypoint)marker(waypoint,'#f4fc75','P','',true)

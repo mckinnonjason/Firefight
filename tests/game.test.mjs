@@ -220,6 +220,85 @@ test('backup round-trip preserves progression and rejects invalid data',async()=
     assert.throws(()=>parse(invalid))
   }
 })
+test('v1 local saves and backups migrate without losing inventory or cash',async()=>{
+  const {careerKey,readBackup}=await load('meta/backup')
+  const legacy={version:1,money:640,tier:6,truck:2,air:1,items:[true,true,false],completedCalls:12,towers:[{x:-41,z:32}]}
+  const data=new Map([[careerKey,JSON.stringify(legacy)]])
+  globalThis.document={querySelector:()=>({value:'career'})}
+  globalThis.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}
+  const s=progress().state()
+  assert.equal(s.version,2)
+  assert.deepEqual({...s,version:1,levels:undefined,claimed:undefined,rescues:undefined},{...legacy,levels:undefined,claimed:undefined,rescues:undefined})
+  assert.deepEqual(readBackup(JSON.stringify(legacy)),s)
+  assert.equal(JSON.parse(data.get(careerKey)).version,2)
+  assert.throws(()=>readBackup(JSON.stringify({...s,levels:{...s.levels,run:11}})))
+})
+test('Buy Max charges rounded prices, respects limits, and matches repeated single purchases',async()=>{
+  const {newCareer,readBackup}=await load('meta/backup')
+  const {purchase,quote,price,tool,factor}=await load('meta/economy')
+  const {keys,upgrades}=await load('data/career')
+  for(const k of keys){
+    const a=newCareer(),b=newCareer()
+    a.money=b.money=250000
+    assert.equal(price(k,3),Math.round(upgrades[k].cost*1.18**3))
+    const preview=quote(a,k,true,false)
+    assert.deepEqual(preview,purchase(a,k,true))
+    while(purchase(b,k).count){}
+    assert.deepEqual(a,b)
+    assert.ok(a.money>=0&&a.levels[k]<=upgrades[k].max)
+    assert.deepEqual(readBackup(JSON.stringify(a)),a)
+  }
+  const s=newCareer()
+  s.money=90
+  assert.deepEqual(purchase(s,'power',true),{count:2,cost:87})
+  assert.equal(factor(s,'power'),1.16)
+  purchase(s,'range',true,true)
+  assert.equal(tool(s).range,35)
+  for(let i=1;i<tiers.length;i++)for(const stat of ['range','radius','power'])
+    assert.ok(tool(s,i)[stat]>=tool(s,i-1)[stat])
+})
+test('district growth increases ignition and earnings, and goal awards pay once',async()=>{
+  const {newCareer,readBackup}=await load('meta/backup')
+  const {level,payout,rescuePay,awardGoals}=await load('meta/economy')
+  const s=newCareer(),grid=fireGrid()
+  grid.reset(2,calls[2],level(s))
+  const count=()=>grid.cells.filter(c=>c.heat>0).length
+  const first=count()
+  s.completedCalls=5
+  grid.reset(2,calls[2],level(s))
+  assert.equal(count(),first+1)
+  assert.equal(payout(s,100,1),115)
+  s.levels.contract=1
+  s.levels.rescue=1
+  assert.equal(payout(s,100,1),127)
+  assert.equal(rescuePay(s),345)
+  assert.equal(payout(s,100,0),0)
+  s.completedCalls=10
+  s.rescues=3
+  assert.equal(awardGoals(s).amount,950)
+  assert.equal(awardGoals(readBackup(JSON.stringify(s))).amount,0)
+})
+test('early Career city calls take 45–90 seconds in a steady sweep with the first three tools',()=>{
+  // Model 14 seconds of travel and 0.6 seconds to change targets. No support crew.
+  for(const tier of tiers.slice(0,3))for(let i=1;i<calls.length;i++){
+    const g=fireGrid()
+    g.reset(i,calls[i],1)
+    let seconds=14
+    g.advance(seconds,null,0,0)
+    while(seconds<90){
+      const patch=g.cells.find(c=>c.heat>0)
+      if(!patch)break
+      g.advance(.6,null,0,0)
+      seconds+=.6
+      while(patch.heat>0&&seconds<90){
+        g.advance(.1,patch.position,tier.power,tier.radius)
+        seconds+=.1
+      }
+    }
+    assert.ok(Math.round(seconds)>=45&&Math.round(seconds)<=90&&g.saved()>0&&!g.cells.some(c=>c.heat>0),
+      tier.name+' at '+calls[i].name+' took '+seconds)
+  }
+})
 test('movement ramps up, brakes and widens the view consistently across frame rates',()=>{
   for(const fps of [20,30,60,144]){
     const pos=new Vector3(0,1.75,0),walk=movement(pos)

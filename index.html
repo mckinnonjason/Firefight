@@ -5,6 +5,7 @@
 <link rel="icon" href="data:,"><title>Firehouse • Cedar District</title>
 <link rel="stylesheet" href="/src/ui/style.css">
 <link rel="stylesheet" href="/src/ui/district.css">
+<link rel="stylesheet" href="/src/ui/career.css">
 </head>
 <body>
 <canvas aria-label="First-person firefighting district"></canvas>
@@ -12,8 +13,10 @@
 <div id="health"><strong id="healthValue">100 HP</strong><div></div></div><div id="supply"></div><div id="motion"></div><div id="notice"></div>
 <div id="map"><h2>CEDAR DISTRICT &nbsp; / &nbsp; N ↑</h2><small>Click to pin or use arrows + Enter &nbsp; / &nbsp; C clear &nbsp; / &nbsp; M close</small><small id="mapAction"></small><canvas id="chart" aria-label="District map"></canvas><strong>N ↑</strong><em>M · MAP</em>
 <article>▲ You &nbsp; • &nbsp; ! Fire &nbsp; • &nbsp; B Bench &nbsp; • &nbsp; T Truck &nbsp; • &nbsp; 4–6 Gear &nbsp; • &nbsp; M Monitor &nbsp; • &nbsp; H Helipad &nbsp; • &nbsp; C Camera &nbsp; • &nbsp; + Rescue &nbsp; • &nbsp; W Hydrant</article></div>
-<div id="panel" hidden><article></article></div>
-<aside><strong id="balance"></strong><div id="info"></div><small>B · Build &nbsp; / &nbsp; Esc · Guide</small></aside>
+<div id="panel" hidden><article role="dialog" aria-label="Station workbench"></article></div>
+<aside><strong id="balance"></strong><div id="info"></div><div id="horizon"></div><small id="controls"></small>
+<div id="goals" hidden></div></aside>
+<div id="results" hidden role="status"></div><div id="cash"></div>
 <nav aria-label="Quick slots"></nav>
 <div id="hint"></div></div>
 <main>
@@ -37,6 +40,7 @@
 <label>Graphics <select id="quality"><option value="0">Low</option><option value="1">Medium</option><option value="2" selected>High</option></select></label>
 <label>Look speed <input type="range" id="sensitivity" min="40" max="220" step="10" value="100"><output id="gain">100%</output></label>
 <label><input id="motionEffects" type="checkbox" checked> Sprint FOV and landing dip</label>
+<label>Sound <input type="range" id="volume"><output id="volumeValue"></output></label>
 </details>
 
 <p role="status"></p>
@@ -46,7 +50,7 @@
 <h3>On foot</h3>
 WASD move · Q auto-walk · Arrows look · Push into walls to climb. Press E to interact with purple kits, crates, vehicles, the workbench or the camera desk.
 <h3>Equipment</h3>
-1–6 switch tools · F or click to use · R restart. In Career, walk within 5 m for your first shot. Return to the center bay to buy upgrades.
+1–6 switch tools · F or click to use · R restart. G shows Career goals. At the center bay, E opens the workbench. Click a card button or press its number. Use ← → to switch tabs.
 <h3>Map &amp; building</h3>
 M map · Click to pin · C clear · B preview watchtower · Enter build · X remove nearby. In Sandbox use N for another call or I on the map to ignite a pin.
 <h3>Vehicles</h3>

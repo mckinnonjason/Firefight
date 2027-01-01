@@ -30,12 +30,12 @@ export const tiers=[
   {name:'Spit',price:0,range:5,power:.42,radius:1.1},
   {name:'Squirt',price:100,range:8,power:.55,radius:1.2},
   {name:'Jumbo',price:200,range:12,power:.7,radius:1.3},
-  {name:'Pail',price:300,range:8,power:.85,radius:2.4},
-  {name:'Pump pack',price:400,range:18,power:1,radius:1.7},
-  {name:'Garden',price:550,range:24,power:1.12,radius:1.8},
-  {name:'Hose',price:700,range:30,power:1.3,radius:2},
+  {name:'Pail',price:300,range:14,power:.85,radius:2.4},
+  {name:'Pump pack',price:400,range:18,power:1,radius:2.4},
+  {name:'Garden',price:550,range:24,power:1.12,radius:2.4},
+  {name:'Hose',price:700,range:30,power:1.3,radius:2.4},
   {name:'Foam',price:950,range:32,power:1.5,radius:2.6},
-  {name:'Pressure',price:1250,range:45,power:2,radius:2.3},
+  {name:'Pressure',price:1250,range:45,power:2,radius:2.6},
   {name:'Deluge',price:1600,range:50,power:2.6,radius:3.5}
 ]
 export const truckLevels=[

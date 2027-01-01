@@ -2,6 +2,7 @@ import * as T from 'three'
 import {drill as d} from '../data/config'
 import {fireGrid} from './spread'
 import {calls,fuelBeds} from '../data/district'
+import {economy} from '../data/career'
 
 // Camera-facing flame sheets with a bright core and wind-blown tips.
 function flames(scene:T.Scene){
@@ -74,9 +75,9 @@ export function fireDrill(scene:T.Scene){
     scene.add(rim)
   }
   let site=calls[0],bed=fuelBeds[0]
-  function reset(index=0,location=calls[index]){
+  function reset(index=0,location=calls[index],district=0){
     vapor=0
-    grid.reset(index,location)
+    grid.reset(index,location,district)
     site=location
     bed=fuelBeds[index]
     fuel.visible=index>0
@@ -106,8 +107,8 @@ export function fireDrill(scene:T.Scene){
     return distance
   }
   const color=new T.Color()
-  function update(dt:number,time:number,impact:T.Vector3|null,power=1,radius=d.radius,jet?:T.Vector3,roof?:T.Vector3,crew?:T.Vector3){
-    grid.advance(dt,impact,power,radius,jet,roof,crew)
+  function update(dt:number,time:number,impact:T.Vector3|null,power=1,radius=d.radius,jet?:T.Vector3,roof?:T.Vector3,crew?:T.Vector3,crewScale=1){
+    grid.advance(dt,impact,power,radius,jet,roof,crew,crewScale)
     if(fuel.visible){
       for(const [i,c] of cells.entries()){
         color.setHex(bed.color).multiplyScalar((.08+.92*c.fuel)*(c.wet>0?.5:1))
@@ -120,7 +121,7 @@ export function fireDrill(scene:T.Scene){
     vapor=Math.max(0,vapor-dt)
     for(const [i,c] of cells.entries()){
       if(c.heat>0)burning++
-      c.size=T.MathUtils.damp(c.size,c.heat,10,dt)
+      c.size=T.MathUtils.damp(c.size,c.heat,economy.fireResponse,dt)
       if(c.size<.005)continue
       total+=c.size
       x+=c.position.x*c.size
@@ -137,7 +138,7 @@ export function fireDrill(scene:T.Scene){
       }
       for(let j=0;j<10;j++){
         const phase=i*11+j*2.4
-        const scale=Math.sqrt(c.size)
+        const scale=c.size**economy.shrink
         const h=(d.flameHeight-j*.21+.38*Math.sin(phase+time*6))*scale
         matrix.makeScale((j===0?1.9:1.12)*scale,h,1)
         matrix.setPosition(c.position.x+Math.cos(phase)*j*.078,c.inside?.035:.33,c.position.z+Math.sin(phase)*.48)
@@ -172,5 +173,5 @@ export function fireDrill(scene:T.Scene){
     smoke.instanceMatrix.needsUpdate=true
     return burning
   }
-  return {target,update,reset,cells,aerial:grid.aerial,saved:grid.saved}
+  return {target,update,reset,cells,aerial:grid.aerial,saved:grid.saved,vapor:()=>vapor}
 }

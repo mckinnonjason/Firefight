@@ -16,7 +16,8 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     choice:0,throttle:0,steer:0,truck:{x:9,z:6},slot:0,latched:false,held:false,
     use:false,reset:false,free:false,build:false,place:false,remove:false,
     flying:false,vertical:0,drop:false,ignite:false,carrying:false,
-    doorClosed:false,hose:false,respawn:false,runFov:0,landingDip:0
+    doorClosed:false,hose:false,respawn:false,runFov:0,landingDip:0,runScale:1,
+    goals:false,tabStep:0,closeShop
   }
   const trackpad=document.querySelector<HTMLInputElement>('#trackpad')!
   const effects=document.querySelector<HTMLInputElement>('#motionEffects')!
@@ -24,7 +25,14 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   trackpad.onchange=()=>{
     try{localStorage.setItem('firehouse.trackpad',String(trackpad.checked))}catch{}
   }
-  const active=()=>input.free||document.pointerLockElement===canvas
+  const active=()=>input.shop||input.free||document.pointerLockElement===canvas
+  function closeShop(){
+    input.shop=false
+    document.querySelector<HTMLElement>('#panel')!.hidden=true
+    if(!input.free&&document.pointerLockElement!==canvas){
+      canvas.requestPointerLock()?.catch(()=>syncMenu())
+    }
+  }
   let drag: {x:number,y:number,moved:boolean}|undefined
   const error=()=>message.textContent='Allow mouse control in your browser, then click again.'
   button.onclick=async()=>{
@@ -36,10 +44,11 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     try{await canvas.requestPointerLock()}catch{error()}
   }
   document.addEventListener('pointerlockerror',error)
-  document.addEventListener('pointerlockchange',syncMenu)
+  document.addEventListener('pointerlockchange',()=>{if(!input.shop)syncMenu()})
   function syncMenu(){
     drag=undefined
     input.map=input.shop=input.feed=input.interact=false
+    input.goals=false
     input.build=input.place=input.remove=input.drop=input.next=input.ignite=input.hose=false
     input.choice=0
     document.querySelector<HTMLElement>('#panel')!.hidden=true
@@ -62,6 +71,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     }
   }
   function pause(){
+    if(input.shop){input.shop=input.free=false;syncMenu();return}
     if(input.free){
       input.free=false
       syncMenu()
@@ -90,10 +100,12 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
       return
     }
     if(input.shop||input.feed){
-      if(e.code==='KeyE')input.shop=input.feed=false
-      else if(/^Digit[1-6]$/.test(e.code))input.choice=Number(e.code.slice(-1))
+      if(e.code==='KeyE'){if(input.shop)closeShop();else input.feed=false}
+      else if(input.shop&&e.code.startsWith('Arrow'))input.tabStep=e.code==='ArrowRight'?1:-1
+      else if(/^Digit[1-7]$/.test(e.code))input.choice=Number(e.code.slice(-1))
       return
     }
+    if(e.code==='KeyG'){input.goals=!input.goals;return}
     if(input.carrying){
       if(e.code==='KeyF')input.use=true
       keys.add(e.code)
@@ -203,7 +215,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     if(input.slot===1&&keys.has('KeyF'))input.use=true
     direction.set(down('KeyD')-down('KeyA'),0,down('KeyS')-Number(auto||keys.has('KeyW')))
     direction.normalize().applyAxisAngle(up,camera.rotation.y)
-    const speed=(down('ShiftLeft')||down('ShiftRight')?p.jog:p.walk)*(input.carrying ? motion.carryScale : 1)
+    const speed=(down('ShiftLeft')||down('ShiftRight')?p.jog*input.runScale:p.walk)*(input.carrying ? motion.carryScale : 1)
     const view=walk(direction.multiplyScalar(speed*dt),jump||keys.has('Space'),dt,auto,input.truck,input.doorClosed)
     if(effects.checked){
       input.runFov=view.fov

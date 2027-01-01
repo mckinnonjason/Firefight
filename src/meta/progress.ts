@@ -1,5 +1,5 @@
 import {tiers,truckLevels,aircraft,buildable,towerLimit,type Point} from '../data/district'
-import {careerKey as key,newCareer as start} from './backup'
+import {careerKey as key,newCareer as start,readBackup} from './backup'
 
 export function progress(){
   const mode=document.querySelector<HTMLSelectElement>('#mode')!
@@ -8,15 +8,10 @@ export function progress(){
   const towers=(list:unknown):Point[]=>Array.isArray(list)?list.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&buildable(p)).slice(0,towerLimit).map(p=>({x:p.x,z:p.z})):[]
   let persistent=true
   try{
-    const data=JSON.parse(localStorage.getItem(key)||'null')
-    if(data?.version===1){
-      for(const k of ['money','tier','truck','air','completedCalls'] as const)
-        if(Number.isSafeInteger(data[k]) && data[k]>=0)career[k]=data[k]
-      if(!tiers[career.tier])career.tier=0
-      if(!truckLevels[career.truck])career.truck=0
-      if(!aircraft[career.air])career.air=0
-      career.towers=towers(data.towers)
-      career.items=career.items.map((_,i)=>data.items?.[i]===true)
+    const stored=localStorage.getItem(key)
+    if(stored){
+      Object.assign(career,readBackup(stored))
+      localStorage.setItem(key,JSON.stringify(career))
     }
     const last=localStorage.getItem('firehouse.mode')
     if(last==='sandbox'||last==='career')mode.value=last

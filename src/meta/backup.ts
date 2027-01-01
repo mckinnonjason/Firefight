@@ -1,13 +1,27 @@
 import {aircraft,buildable,tiers,towerLimit,truckLevels,distance,type Point} from '../data/district'
 
+import {goals,keys,upgrades,type Upgrade} from '../data/career'
+// Keep the original storage slot so existing installations upgrade in place.
 export const careerKey='firehouse.career.v1'
-export const newCareer=()=>({version:1,money:0,tier:0,truck:0,air:0,towers:[] as Point[],items:[false,false,false],completedCalls:0})
+export const newCareer=()=>({version:2,money:0,tier:0,truck:0,air:0,towers:[] as Point[],items:[false,false,false],completedCalls:0,
+  levels:Object.fromEntries(keys.map(k=>[k,0])) as Record<Upgrade,number>,rescues:0,claimed:[] as string[]})
 export type Career=ReturnType<typeof newCareer>
 
 export function readBackup(json:string):Career{
   const raw=JSON.parse(json)
   const save=newCareer()
-  if(raw?.version!==1)throw Error('Unknown save version')
+  if(raw?.version!==1&&raw?.version!==2)throw Error('Unknown save version')
+  if(raw.version===2){
+    for(const k of keys){
+      const n=raw.levels?.[k]
+      if(!Number.isSafeInteger(n)||n<0||n>upgrades[k].max)throw Error('Invalid upgrade')
+      save.levels[k]=n
+    }
+    if(!Number.isSafeInteger(raw.rescues)||raw.rescues<0)throw Error('Invalid rescues')
+    save.rescues=raw.rescues
+    if(!Array.isArray(raw.claimed)||raw.claimed.some((v:unknown)=>!goals.some(g=>g.label===v)))throw Error('Invalid goals')
+    save.claimed=[...new Set<string>(raw.claimed)]
+  }
   for(const k of ['money','tier','truck','air','completedCalls'] as const){
     if(!Number.isSafeInteger(raw[k])||raw[k]<0)throw Error('Invalid '+k)
     save[k]=raw[k]
