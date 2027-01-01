@@ -1,5 +1,9 @@
 import * as T from 'three'
-import {drill as d,graphics} from '../data/config'
+import {drill as d,graphics,player,roofs} from '../data/config'
+import {cityPeople} from '../core/people'
+import {entry,houseWalls} from '../core/entry'
+import {supply} from '../core/supply'
+import {health} from './health'
 import {calls,bench,desk,distance,pickups,tiers,truckLevels,aircraft,helipad,rescueSite} from '../data/district'
 import {rescue} from '../core/rescue'
 import {helicopter} from '../core/aircraft'
@@ -23,10 +27,12 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
   backupMenu(account.career)
   const air=helicopter(scene),watch=towers(scene,account)
   const mission=rescue(scene)
+  const door=entry(scene),people=cityPeople(scene),vitals=health(),line=supply(scene,truck.pos)
   input.truck=truck.pos
   const map=districtMap(),bar=toolbar()
   const ray=new T.Ray(),point=new T.Vector3(),end=new T.Vector3()
   const walls=buildings.map(r=>new T.Box3(new T.Vector3(r.left,0,r.back),new T.Vector3(r.right,r.top,r.front)))
+  walls.splice(roofs.length,1,...houseWalls())
   const floor=new T.Plane(new T.Vector3(0,1,0),0)
   const feed=new T.PerspectiveCamera(54,1,.1,220)
   let channel=1,pumping=false
@@ -64,11 +70,16 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     call=n
     site=location
     mission.reset(n)
+    people.start(location===calls[n]?n:0)
+    door.reset(n)
+    if(walls.at(-1)===door.solid)walls.pop()
+    input.doorClosed=door.closed()
+    if(input.doorClosed)walls.push(door.solid)
     input.carrying=bonusPaid=false
     fire.reset(call,site)
     burning=1
     delay=0
-    notify('DISPATCH   /   '+site.name)
+    notify((n>0&&location===calls[n]?'ARSON REPORTED   /   ':'DISPATCH   /   ')+site.name)
   }
   function update(dt:number){
     const state=account.state(),free=account.free(),pos=camera.position
@@ -84,7 +95,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
       }else write('mapAction','Choose an open spot away from buildings, vehicles and the district edge')
     }else if(!input.map)write('mapAction',free?'I · Start a Sandbox fire at your pin':'')
     input.ignite=false
-    map.update(location,camera.rotation.y,truck.pos,delay?undefined:site,state.items,input.map,state.towers,state.air?air.pos:undefined,kit.monitor.visible?kit.monitor.position:undefined,mission.waypoint())
+    map.update(location,camera.rotation.y,truck.pos,delay?undefined:site,state.items,input.map,state.towers,state.air?air.pos:undefined,kit.monitor.visible?kit.monitor.position:undefined,mission.waypoint(),line.pulling())
     if(input.map)return
     const near=(p:{x:number,z:number},r:number)=>pos.y<3&&distance(p,pos)<r
     const pickup=pickups.findIndex((p,i)=>!state.items[i]&&near(p,2.35))
@@ -92,6 +103,8 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     const atDesk=near(desk,1.85)
     const atTruck=truck.near(pos)
     const atAir=air.near(pos)&&state.air>0
+    if(input.hose&&!input.flying&&!input.driving&&!held&&!input.carrying)notify(line.action(pos,atTruck))
+    input.hose=false
     if(input.interact){
       if(input.flying){
         if(air.pos.y>.05)notify('Land on open ground with Shift first')
@@ -120,8 +133,15 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
         input.slot=pickup+3
         account.save()
         notify('Equipped  ·  '+pickups[pickup].name)
-      }else if(atAir)input.flying=true
-      else if(atTruck)input.driving=true
+      }else if(atAir){
+        input.flying=true
+        air.enter(camera)
+      }
+      else if(atTruck){
+        if(line.connected()||line.pulling())notify('Supply line stowed')
+        line.release()
+        input.driving=true
+      }
       else {input.slot=2;input.use=true}
       input.interact=false
     }
@@ -166,9 +186,10 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
       if(delay)delay=Math.min(delay,8)
       notify('Resident safe')
     }
+    const nextCall=people.update(dt,time,delay)
     if(delay&&!input.carrying){
       delay=Math.max(0,delay-dt)
-      if(!delay)dispatch(call%(calls.length-1)+1)
+      if(!delay)dispatch(nextCall)
     }
     const tier=tiers[state.tier]
     ray.origin.copy(pos)
@@ -178,6 +199,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     for(const wall of walls){
       if(ray.intersectBox(wall,point))distanceToHit=Math.min(distanceToHit,pos.distanceTo(point))
     }
+    const facingDoor=door.closed()&&!!ray.intersectBox(door.solid,point)&&point.distanceTo(pos)<=d.reach&&point.distanceTo(pos)<=distanceToHit+.01
     let target:typeof held
     for(const b of boxes){
       if(!b.group.visible||!ray.intersectBox(b.bounds,point))continue
@@ -185,13 +207,24 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
       if(dist<distanceToHit){distanceToHit=dist;target=b}
     }
     if(distanceToHit>d.reach)target=undefined
+    if(input.use&&input.slot===2&&!held&&!input.carrying&&mission.reachable(pos)){
+      mission.lift(pos)
+      input.carrying=true
+    }
     if(held||input.carrying)input.slot=2
     const slot=input.slot,away=input.driving||input.feed||input.flying||input.build
     const empty=slot>2&&!state.items[slot-3]
     const using=!away&&!empty&&(input.latched||input.held||input.use)
     if(slot===1 && using && swing<=0){
       swing=d.swingTime
-      if(target)target.group.visible=false
+      if(facingDoor){
+        const left=door.strike()
+        if(!left){
+          walls.pop()
+          input.doorClosed=false
+          notify('Entry clear  /  Watch for flames inside')
+        }
+      }else if(target)target.group.visible=false
     }
     swing=Math.max(0,swing-dt)
     if(input.use && slot===2 && !away&&!input.carrying){
@@ -226,30 +259,51 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     const jet=kit.spray(time,fire.cells,walls)
     if(splash)fire.aerial(splash,aircraft[state.air].radius)
     const roofJet=truck.suppress(time,pumping,fire.cells,walls)
-    burning=fire.update(dt,time,hit?end:null,tier.power,tier.radius,jet,roofJet)
+    const crew=line.update(time,pos,fire.cells,walls)
+    burning=fire.update(dt,time,hit?end:null,tier.power,tier.radius,jet,roofJet,crew)
+    const life=vitals(dt,pos,fire.cells,input.driving||input.flying)
+    write('healthValue',life.hp+' HP')
+    el('health').style.setProperty('--life',life.hp+'%')
+    el('hud').classList.toggle('scorched',life.contact)
+    if(life.dead){
+      pos.set(...player.spawn)
+      camera.rotation.set(player.aimPitch,player.yaw,0,'YXZ')
+      if(input.carrying)mission.reset(call)
+      if(held){held.group.visible=true;held=undefined}
+      if(line.pulling())line.release()
+      input.held=input.latched=input.carrying=input.feed=input.build=false
+      input.slot=0
+      input.respawn=true
+      notify('Downed by fire  /  Respawned at station')
+    }
+    let payment=0
     if(!burning&&!delay){
+      people.choose(call)
       delay=mission.waypoint()?rescueSite.grace:8
       const saved=fire.saved()
       const pay=saved?Math.round(site.pay*(.5+.5*saved)):0
       if(saved)state.completedCalls++
-      if(!free)state.money+=pay
+      if(!free){state.money+=pay;payment=pay}
       account.save()
-      notify(!saved?'BURNED OUT  /  NO PAY':free?'FIRE OUT':'FIRE OUT   +$'+pay)
+      notify(!saved?'BURNED OUT  /  NO PAY':free?'FIRE OUT':'CITY PAYMENT   +$'+pay)
       input.latched=false
     }
     if(delay&&mission.safe()&&!bonusPaid){
       bonusPaid=true
       if(!free)state.money+=rescueSite.bonus
       account.save()
-      notify(free?'RESCUE COMPLETE':'RESCUE BONUS   +$'+rescueSite.bonus)
+      notify(free?'RESCUE COMPLETE':(payment?'CITY +$'+payment+'  /  ':'')+'RESCUE BONUS   +$'+rescueSite.bonus)
     }
     const objective=delay?'CLEAR   /   Next call in '+Math.ceil(delay)+'s':site.name.toUpperCase()+'  ·  '+Math.round(distance(location,site))+' m\n'+burning+' ACTIVE  /  '+(free?'N · Next':'Up to $'+site.pay)
     const rescueTarget=mission.waypoint()
-    write('goal',objective+(rescueTarget?'\n+ '+(input.carrying?'Safe zone':'Resident')+' · '+Math.round(distance(location,rescueTarget))+' m':''))
-    const prompt=held?'E  ·  Drop on clear ground':atBench?'E  ·  Open workbench':atDesk?'E  ·  Camera desk':
+    const inside=fire.cells.some(c=>c.inside&&c.heat>0)
+    const rescueInfo=rescueTarget?'\n+ '+(input.carrying?'Safe zone':'Resident')+' · '+Math.round(distance(location,rescueTarget))+' m':''
+    write('goal',objective+rescueInfo+(inside?'\nHouse 12  /  '+(door.closed()?'Axe required':'Interior fire'):''))
+    write('supply',away?'':line.hint(pos,atTruck))
+    const prompt=held?'F or E  ·  Drop on clear ground':facingDoor?'2 · Axe   /   F · Chop door   /   '+door.remaining()+' hits left':atBench?'E  ·  Open workbench':atDesk?'E  ·  Camera desk':
       pickup>=0?'E  ·  Collect '+pickups[pickup].name:atTruck?'E  ·  Drive truck':target?'E  ·  Pick up crate   /   Axe to break':
       empty?'Empty  ·  Find the purple '+(slot+1)+' on your map':
-      [input.latched?'F  ·  Stop spray':(input.free?'Tap or toggle F':'Hold click or toggle F')+'  /  '+tier.range+' m','Click to swing','E  ·  Pick up a crate',...pickups.map(p=>p.help)][slot]
+      [input.latched?'F  ·  Stop spray':(input.free?'Tap or toggle F':'Hold click or toggle F')+'  /  '+tier.range+' m','F  ·  Swing axe','F  ·  Pick up a crate',...pickups.map(p=>p.help)][slot]
     write('hint',input.build?blueprint:input.flying?flight:input.driving?speed+' km/h  ·  WASD drive  /  E exit  /  R return'+(state.truck===2?'  /  F pump '+(pumping?'ON':'OFF'):''):
       input.feed?'CAM 0'+channel+'  ·  1 Yard  /  2 Incident  /  3 Forest  /  4–6 Towers  /  E exit':
       input.carrying?'Carrying resident  /  Walk to green + outside':

@@ -17,10 +17,12 @@ function start(){
   const move=controller(camera,canvas)
   scene.fog=new T.FogExp2('#c6e4ff',.009)
   const sky=new T.Mesh(new T.SphereGeometry(205,32,24),new T.ShaderMaterial({
-    side:T.BackSide,
-    vertexShader:'varying float h; void main(){h=normal.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    side:T.BackSide,depthWrite:false,
+    // Ignore camera translation and always draw the sky at the far plane.
+    vertexShader:'varying float h; void main(){h=normal.y;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
     fragmentShader:'varying float h; void main(){gl_FragColor=vec4(mix(vec3(1.,.91,.74),vec3(.12,.59,.95),smoothstep(-.08,.65,h)),1.);}'
   }))
+  sky.frustumCulled=false
   const sun=new T.DirectionalLight('#ffdfb0',2.4)
   sun.position.set(-32,26,18)
   sun.castShadow=true

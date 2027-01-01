@@ -18,7 +18,8 @@ export function progress(){
       career.towers=towers(data.towers)
       career.items=career.items.map((_,i)=>data.items?.[i]===true)
     }
-    if(localStorage.getItem('firehouse.mode')==='career')mode.value='career'
+    const last=localStorage.getItem('firehouse.mode')
+    if(last==='sandbox'||last==='career')mode.value=last
     sandbox.towers=towers(JSON.parse(localStorage.getItem('firehouse.towers')||'[]'))
   }catch{persistent=false}
   const free=()=>mode.value!=='career'

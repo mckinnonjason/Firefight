@@ -1,4 +1,4 @@
-import {houses,woods,roads} from '../data/district'
+import {houses,woods,roads,hydrants} from '../data/district'
 
 type Box=(x:number,y:number,z:number,w:number,h:number,d:number,c:string)=>void
 type Sign=(text:string,x:number,y:number,z:number,w:number,h:number)=>void
@@ -33,7 +33,7 @@ export function district(box:Box,cone:Box,sign:Sign){
       box(intersection+side*6.4,2.45,z+6.2,3.8,.72,.12,'#056157')
       sign(z===20?'CEDAR AVE':'RIDGE RD',intersection+side*6.4,2.45,z+6.28,3.25,.52)
     }
-    for(const z of [-52,-11,9,36,55]){
+    for(const {z} of hydrants.filter(p=>p.x*side>0)){
       const x=side*34.4
       box(x,.53,z,.39,.9,.38,red)
       box(x,.18,z,.56,.2,.56,navy)

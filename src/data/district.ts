@@ -19,9 +19,9 @@ export const houses=[
   {x:-9,z:-50,w:19,d:12,h:7,color:'#9c726a'}
 ]
 export const pickups=[
-  {x:-4,z:2,name:'Lamp',help:'Click to toggle light'},
-  {x:3,z:3,name:'Scope',help:'Click to zoom'},
-  {x:6,z:-6,name:'Monitor',help:'Click to deploy or retrieve'}
+  {x:-4,z:2,name:'Lamp',help:'F · Toggle light'},
+  {x:3,z:3,name:'Scope',help:'F · Toggle zoom'},
+  {x:6,z:-6,name:'Monitor',help:'F · Deploy or retrieve'}
 ]
 export const bench={x:0,z:-22}
 export const desk={x:2.6,z:-18.5}
@@ -80,3 +80,8 @@ export const rescueSite={
   rally:{x:54,z:12},
   bonus:300,grace:45
 }
+
+export const hazards={damage:31,radius:1.04,heal:7,recovery:5,immunity:3,doorHits:3}
+export const indoorFires=[[42.7,5.8],[45.55,4.15],[41.25,2.4],[46.7,1.6],[44.4,5.2]]
+export const hydrants=[-34.4,34.4].flatMap(x=>[-52,-11,9,36,55].map(z=>({x,z})))
+export const hose={reach:38,attack:26,attach:2.6}

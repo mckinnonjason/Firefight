@@ -5,9 +5,11 @@ The long-term game combines a free building sandbox with a career that grows fro
 ## Playable now
 
 - North-up minimap, expanded district map, interactive pins, live alerts, six equipment slots and three field pickups.
-- Sandbox and locally saved Career with ten water tools, a walk-in workbench, one training drill and five outdoor dispatch locations.
+- Locally saved Career by default, free Sandbox, ten water tools, a walk-in workbench, one training drill and five dispatch locations with roaming arsonists.
+- Camera-relative helicopter flight, continuous jumping, F for all tools, fire damage, recovery and station respawn.
+- Truck supply lines, ten hydrants and a firefighter who helps extinguish visible flames at a connected hydrant.
 - One drivable truck with three configurations, a working roof monitor, two helicopter tiers, a camera desk and up to three buildable watchtowers.
-- A furnished Cedar Row house, a resident rescue, an evacuation marker and a cash bonus. Career supports JSON backup and restore.
+- A furnished Cedar Row house with axe entry, indoor fires, a resident rescue, an evacuation marker and a cash bonus. Career supports JSON backup and restore.
 - Fuel, wind-biased spread, water, smoke, a deployable monitor, Sandbox fire placement and payouts based on fuel saved.
 
 The sections below describe the full target for each system. The current build is a small district prototype. Next priorities are varied incident layouts, more rescue scenarios, more detailed vehicle handling and an editable station.

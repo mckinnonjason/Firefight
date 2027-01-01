@@ -106,8 +106,8 @@ export function fireDrill(scene:T.Scene){
     return distance
   }
   const color=new T.Color()
-  function update(dt:number,time:number,impact:T.Vector3|null,power=1,radius=d.radius,jet?:T.Vector3,roof?:T.Vector3){
-    grid.advance(dt,impact,power,radius,jet,roof)
+  function update(dt:number,time:number,impact:T.Vector3|null,power=1,radius=d.radius,jet?:T.Vector3,roof?:T.Vector3,crew?:T.Vector3){
+    grid.advance(dt,impact,power,radius,jet,roof,crew)
     if(fuel.visible){
       for(const [i,c] of cells.entries()){
         color.setHex(bed.color).multiplyScalar((.08+.92*c.fuel)*(c.wet>0?.5:1))
@@ -140,7 +140,7 @@ export function fireDrill(scene:T.Scene){
         const scale=Math.sqrt(c.size)
         const h=(d.flameHeight-j*.21+.38*Math.sin(phase+time*6))*scale
         matrix.makeScale((j===0?1.9:1.12)*scale,h,1)
-        matrix.setPosition(c.position.x+Math.cos(phase)*j*.078,.33,c.position.z+Math.sin(phase)*.48)
+        matrix.setPosition(c.position.x+Math.cos(phase)*j*.078,c.inside?.035:.33,c.position.z+Math.sin(phase)*.48)
         mesh.setMatrixAt(count++,matrix)
       }
     }

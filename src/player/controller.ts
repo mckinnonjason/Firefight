@@ -14,7 +14,8 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     next:false,map:false,shop:false,feed:false,driving:false,interact:false,
     choice:0,throttle:0,steer:0,truck:{x:9,z:6},slot:0,latched:false,held:false,
     use:false,reset:false,free:false,build:false,place:false,remove:false,
-    flying:false,vertical:0,drop:false,ignite:false,carrying:false
+    flying:false,vertical:0,drop:false,ignite:false,carrying:false,
+    doorClosed:false,hose:false,respawn:false
   }
   const trackpad=document.querySelector<HTMLInputElement>('#trackpad')!
   try{trackpad.checked=localStorage.getItem('firehouse.trackpad')==='true'}catch{}
@@ -37,7 +38,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   function syncMenu(){
     drag=undefined
     input.map=input.shop=input.feed=input.interact=false
-    input.build=input.place=input.remove=input.drop=input.next=input.ignite=false
+    input.build=input.place=input.remove=input.drop=input.next=input.ignite=input.hose=false
     input.choice=0
     document.querySelector<HTMLElement>('#panel')!.hidden=true
     menu.hidden=active()
@@ -123,7 +124,11 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     if(e.code==='KeyW'||e.code==='KeyS')auto=false
     if(e.code==='KeyN')input.next=true
     if(e.code==='KeyR'){input.reset=true;input.latched=false}
-    if(e.code==='KeyF' && input.slot===0)input.latched=!input.latched
+    if(e.code==='KeyH')input.hose=true
+    if(e.code==='KeyF'){
+      if(input.slot===0)input.latched=!input.latched
+      else input.use=true
+    }
 
     if(/^Digit[1-6]$/.test(e.code))equip(Number(e.code.slice(-1))-1)
     keys.add(e.code)
@@ -168,24 +173,32 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   })
   camera.position.set(...p.spawn)
   camera.rotation.set(p.pitch,p.yaw,0,'YXZ')
-  const look=lookInput(camera,()=>active()&&!input.map&&!input.shop&&!input.feed&&!input.driving&&!input.flying,()=>input.free)
-  const walk=movement(camera.position)
+  const look=lookInput(camera,()=>active()&&!input.map&&!input.shop&&!input.feed&&!input.driving,()=>input.free)
+  let walk=movement(camera.position)
   const direction=new Vector3(),up=new Vector3(0,1,0)
   const down=(code:string)=>Number(keys.has(code))
   function update(dt:number){
     if(!active())return false
+    if(input.respawn){
+      keys.clear()
+      input.respawn=auto=jump=false
+      walk=movement(camera.position)
+    }
+    if(!input.shop&&!input.feed&&!input.map&&!input.driving){
+      const turn=p.keyboardLookSpeed*dt
+      look((down('ArrowRight')-down('ArrowLeft'))*turn,(down('ArrowDown')-down('ArrowUp'))*turn)
+    }
     if(input.shop||input.feed||input.map||input.driving||input.flying){
       input.vertical=down('Space')-Math.max(down('ShiftLeft'),down('ShiftRight'))
       input.throttle=down('KeyW')-down('KeyS')
       input.steer=down('KeyA')-down('KeyD')
       return true
     }
-    const turn=p.keyboardLookSpeed*dt
-    look((down('ArrowRight')-down('ArrowLeft'))*turn,(down('ArrowDown')-down('ArrowUp'))*turn)
+    if(input.slot===1&&keys.has('KeyF'))input.use=true
     direction.set(down('KeyD')-down('KeyA'),0,down('KeyS')-Number(auto||keys.has('KeyW')))
     direction.normalize().applyAxisAngle(up,camera.rotation.y)
     const speed=input.carrying?p.walk*.8:down('ShiftLeft')||down('ShiftRight')?p.jog:p.walk
-    walk(direction.multiplyScalar(speed*dt),jump,dt,auto,input.truck)
+    walk(direction.multiplyScalar(speed*dt),jump||keys.has('Space'),dt,auto,input.truck,input.doorClosed)
     jump=false
     return true
   }

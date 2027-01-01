@@ -1,4 +1,4 @@
-import {extent,houses,pickups,roads,woods,bench,distance,helipad,type Point} from '../data/district'
+import {hydrants,extent,houses,pickups,roads,woods,bench,distance,helipad,type Point} from '../data/district'
 import {roofs} from '../data/config'
 
 export function districtMap(){
@@ -68,11 +68,11 @@ export function districtMap(){
     }
     pin()
   })
-  function update(pos:Point,yaw:number,truck:Point,call:Point|undefined,items:boolean[],large:boolean,towers:Point[],air?:Point,monitor?:Point,rescue?:Point){
+  function update(pos:Point,yaw:number,truck:Point,call:Point|undefined,items:boolean[],large:boolean,towers:Point[],air?:Point,monitor?:Point,rescue?:Point,pulling=false){
     if(large&&!open())cursor={x:pos.x,z:pos.z}
     if(!large&&waypoint&&distance(pos,waypoint)<2)waypoint=undefined
     const key=[pos.x.toFixed(2),pos.z.toFixed(2),yaw.toFixed(3),truck.x,truck.z,call?.x,call?.z,...items,large,monitor?.x,monitor?.z,cursor.x,cursor.z,waypoint?.x,waypoint?.z,air?.x,air?.z,towers.length].join('/')
-    const view=key+'|'+rescue?.x
+    const view=key+'|'+rescue?.x+'|'+pulling
     if(view===previous)return
     previous=view
     root.classList.toggle('expanded',large)
@@ -132,6 +132,7 @@ export function districtMap(){
         ctx.fillText(label,x,y+47)
       }
     }
+    if(large||pulling)for(const h of hydrants)marker(h,'#55baff','W')
     marker(bench,'#ffda76','B','Workbench')
     marker(helipad,'#ffda76','H')
     if(air&&distance(air,helipad)>4)marker(air,'#ffda76','H')

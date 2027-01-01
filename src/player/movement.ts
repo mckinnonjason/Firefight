@@ -9,7 +9,7 @@ export function movement(pos:Vector3){
   const eye=p.spawn[1]
   let velocity=0,grounded=true
   const status=document.querySelector<HTMLElement>('#motion')!
-  return (delta:Vector3,jump:boolean,dt:number,auto:boolean,truck?:{x:number,z:number})=>{
+  return (delta:Vector3,jump:boolean,dt:number,auto:boolean,truck?:{x:number,z:number},doorClosed=false)=>{
     const feet=pos.y-eye
     let ground=0,wall=0
     for(const axis of ['x','z'] as const){
@@ -22,6 +22,10 @@ export function movement(pos:Vector3){
         if(x<=b.left-pad||x>=b.right+pad||z<=b.back-pad||z>=b.front+pad)continue
         if(feet>=b.top-.001)continue
         if(b===buildings[roofs.length] && feet<2.1){
+          if(doorClosed&&Math.abs(x-44)<1.9&&z>7.45&&z<8.65){
+            pos[axis]=last
+            continue
+          }
           const inside=(axis==='x'?pos.z<8.68:last<8.68) &&
             (axis==='x'?last>37.5&&last<50.5:x>37.5&&x<50.5) && (axis==='z'?last:z)>-1.5
           if(inside){

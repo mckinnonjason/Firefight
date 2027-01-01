@@ -160,3 +160,92 @@ test('backup round-trip preserves progression and rejects invalid data',async()=
     assert.throws(()=>parse(invalid))
   }
 })
+test('held jump takes off again after landing',()=>{
+  const pos=new Vector3(0,1.75,0),walk=movement(pos)
+  let count=0
+  for(let i=0;i<125;i++){
+    const before=pos.y
+    walk(new Vector3(),true,1/60,false)
+    if(before===1.75&&pos.y>before)count++
+  }
+  assert.ok(count>=3)
+})
+test('flight strafes without rotating view, reverses and follows camera heading',()=>{
+  const air=helicopter(new Scene()),camera=new PerspectiveCamera()
+  air.enter(camera)
+  camera.rotation.y=0
+  air.pos.y=24
+  const start=air.pos.clone()
+  for(let i=0;i<15;i++)air.fly(camera,.05,1,0,-1,0,false)
+  assert.ok(air.pos.x>start.x+8)
+  assert.equal(camera.rotation.y,0)
+  assert.equal(air.pos.z,start.z)
+  for(let i=0;i<15;i++)air.fly(camera,.05,1,-1,0,0,false)
+  assert.ok(air.pos.z>start.z+8)
+  camera.rotation.y=Math.PI/2
+  const x=air.pos.x
+  for(let i=0;i<15;i++)air.fly(camera,.05,1,1,0,0,false)
+  assert.ok(air.pos.x<x-8)
+})
+test('fire hurts on foot, heals away from heat and resets on death',async()=>{
+  const {health}=await load('player/health')
+  const hp=health(),pos=new Vector3(-9,1.75,-2),grid=fireGrid()
+  assert.equal(hp(1,pos,grid.cells,true).hp,100)
+  assert.equal(hp(1,pos,grid.cells).hp,69)
+  pos.x=3
+  assert.ok(hp(6,pos,grid.cells).hp>69)
+  pos.x=-9
+  assert.ok(hp(4,pos,grid.cells).dead)
+  assert.equal(hp(.5,pos,grid.cells).hp,100)
+})
+test('Cedar Row entry requires three strikes and indoor flames survive aerial drops',async()=>{
+  const {entry}=await load('core/entry')
+  const door=entry(new Scene()),g=fireGrid()
+  g.reset(1);door.reset(1)
+  const pos=new Vector3(44,1.75,10),walk=movement(pos)
+  const step=()=>walk(new Vector3(0,0,-.2),false,.05,false,undefined,door.closed())
+  for(let i=0;i<12;i++)step()
+  assert.ok(pos.z>8)
+  assert.deepEqual([door.strike(),door.strike(),door.strike()],[2,1,0])
+  for(let i=0;i<12;i++)step()
+  assert.ok(pos.z<8)
+  g.aerial(calls[1],24)
+  assert.ok(g.cells.some(c=>c.inside&&c.heat>0))
+  for(const c of g.cells)if(c.inside)g.advance(1,c.position,2,2)
+  assert.ok(!g.cells.some(c=>c.heat>0))
+})
+test('truck line connects at hydrants, crew cools nearby fire and moving stows it',async()=>{
+  const {supply}=await load('core/supply')
+  const pos=new Vector3(6,1.75,6),truck=new Vector3(9,0,6)
+  const line=supply(new Scene(),truck),grid=fireGrid()
+  line.action(pos,true)
+  assert.ok(line.pulling())
+  pos.set(34,1.75,9)
+  line.action(pos,false)
+  assert.ok(line.connected())
+  grid.reset(1)
+  const {houseWalls,entry}=await load('core/entry')
+  const walls=[...houseWalls(),entry(new Scene()).solid]
+  const target=line.update(1,pos,grid.cells,walls)
+  assert.ok(target)
+  grid.advance(2,null,0,0,undefined,undefined,target)
+  assert.equal(grid.cells[7].heat,0)
+  assert.ok(grid.cells.some(c=>c.inside&&c.heat>0))
+  assert.equal(line.update(2,pos,grid.cells.filter(c=>c.inside),walls),undefined)
+  truck.x+=4
+  line.update(2,pos,grid.cells,[])
+  assert.ok(!line.connected())
+})
+test('an arsonist approaches a different site for the next incident and flees',async()=>{
+  const {cityPeople}=await load('core/people')
+  const scene=new Scene(),people=cityPeople(scene)
+  people.choose(1)
+  const next=people.update(.01,10,.01)
+  assert.ok(next>1&&next<calls.length)
+  const pos=scene.children[next-1].position
+  const range=()=>Math.hypot(pos.x-calls[next].x,pos.z-calls[next].z)
+  assert.ok(range()<.05)
+  people.start(next)
+  people.update(3,13,0)
+  assert.ok(range()>2)
+})
