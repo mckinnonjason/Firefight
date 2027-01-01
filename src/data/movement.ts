@@ -1,3 +1,4 @@
+import {isHome,homeParts} from './homes'
 import {roofs} from './config'
 import {houses} from './district'
 
@@ -19,7 +20,8 @@ const solid=(b:typeof buildings[number])=>({...b,bottom:0,climb:true})
 const station=roofs[0],house=buildings[roofs.length]
 export const closedDoor=box(42.3,45.7,7.9,8.24,3.6)
 export const wallBoxes=[
-  ...buildings.filter(b=>b!==station&&b!==house).map(solid),
+  ...buildings.filter(b=>b!==station&&b!==house&&!isHome({x:(b.left+b.right)/2,z:(b.front+b.back)/2})).map(solid),
+  ...homeParts,
   // Station wings, back wall, overhead slab, workbench and camera desk.
   {...solid(station),right:-3.3},
   {...solid(station),left:3.3},

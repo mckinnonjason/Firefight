@@ -7,8 +7,8 @@ import type {Career} from '../meta/backup'
 import {factor} from '../meta/economy'
 
 export type Stream={position:T.Vector3,power:number,radius:number}
-export function stationPost(scene:T.Scene,i:number,s:Career){
-  const site=calls[i],data=s.world.local[i],sign=posts.sites[i]
+export function stationPost(scene:T.Scene,i:number,s:Career,site=calls[i]){
+  const data=s.world.local[i],sign=posts.sites[i]
   const helper=pedestrian(scene,true),officer=pedestrian(scene,false,0x2147a3)
   const tank=new T.Group()
   const cylinder=(radius:number,height:number,y:number,color:number)=>{
@@ -27,6 +27,9 @@ export function stationPost(scene:T.Scene,i:number,s:Career){
   tank.position.copy(helper.body.position).x-=posts.tankOffset
   const spray=water(scene)
   return (time:number,cells:{position:T.Vector3,heat:number,inside:boolean}[])=>{
+    start.set(site.x-posts.lateral,1.05,site.z+sign*posts.offset)
+    helper.body.position.copy(start).y=0
+    tank.position.copy(helper.body.position).x-=posts.tankOffset
     const onDuty=data.police>0&&!s.world.victory&&data.rest===0
     officer.body.visible=onDuty
     if(onDuty){

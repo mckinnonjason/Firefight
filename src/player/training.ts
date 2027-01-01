@@ -1,3 +1,7 @@
+import {ignitionPoint} from '../data/ignition'
+import {plazaScene} from '../core/plaza'
+import {cities,plaza} from '../data/world'
+import {isHome,homeParts} from '../data/homes'
 import * as T from 'three'
 import {drill as d,graphics,player,roofs} from '../data/config'
 import {cityPeople} from '../core/people'
@@ -39,8 +43,10 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
   input.truck=truck.pos
   const map=districtMap(),bar=toolbar()
   const ray=new T.Ray(),point=new T.Vector3(),end=new T.Vector3()
-  const walls=buildings.map(r=>new T.Box3(new T.Vector3(r.left,0,r.back),new T.Vector3(r.right,r.top,r.front)))
+  const walls=buildings.filter(b=>!isHome({x:(b.left+b.right)/2,z:(b.back+b.front)/2})).map(r=>new T.Box3(new T.Vector3(r.left,0,r.back),new T.Vector3(r.right,r.top,r.front)))
   walls.splice(roofs.length,1,...houseWalls())
+  for(const b of homeParts)walls.push(new T.Box3(new T.Vector3(b.left,b.bottom,b.back),new T.Vector3(b.right,b.top,b.front)))
+  let street:ReturnType<typeof plazaScene>|undefined
   const missions=civilians.map(c=>rescue(scene,walls,c))
   let mission=missions[0]
   let city:ReturnType<typeof fronts>|undefined
@@ -100,7 +106,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
   }
   function dispatch(n:number,location=calls[n]){
     call=n
-    site=location
+    site=location===calls[n]?{...location,...ignitionPoint(n)}:location
     district=level(account.state())
     started=time
     payment=bonus=rewards=saved=0
@@ -115,17 +121,30 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     fire.reset(call,site,account.free()?0:district)
     burning=1
     delay=0
-    notify((n>0&&location===calls[n]?'ARSON REPORTED   /   ':'DISPATCH   /   ')+site.name)
+
   }
   function update(dt:number){
     const state=account.state(),free=account.free(),pos=camera.position
     const location=input.driving?truck.pos:input.flying?air.pos:pos
+    el('hud').classList.toggle('visiting',input.visit>=0)
+    if(input.visit>=0){
+      sound.mix()
+      const at=Math.hypot(Math.abs(input.townX)-plaza.desk,input.townZ)<=plaza.radius
+      const office=input.townX<0?'crew':'police'
+      if(input.interact&&at){input.shop=true;input.office=office}
+      input.interact=false
+      const title=cities[input.visit]?.name??'Cedar'
+      write('hint',title+' · '+(at?'E · '+(office==='crew'?'Fire station':'Police station'):'WASD · Walk to a counter')+'  /  J · Return')
+      shop()
+      input.choice=0
+      return
+    }
     const boost=(k:Parameters<typeof factor>[1])=>factor(state,k)
     line.tune(boost('line'),boost('hydrant'))
     if(!free&&!city&&dt>0){
       city=fronts(scene,fire,state)
       for(const c of civilians)resident(c.index)
-      notify(state.world.victory?'Ember Ring stopped':state.world.operation?'Last Signal · Operation active':'Ember Ring · J for world dispatch')
+      if(state.world.operation)notify('Last Signal · Operation active')
     }
     if(city&&!input.shop&&city.launchOperation()){
       checkpoint()
@@ -135,7 +154,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     const closest=city?.nearest(location)??-1
     if(city){
       call=Math.max(0,closest)
-      site=calls[call]
+      site=city.sites[call].site
       district=state.world.local[call].district
       if(!input.carrying&&!mission.airborne()){
         let nearest=Infinity
@@ -199,7 +218,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
       }
       else if(atDesk&&transmit&&finale(state)){
         checkpoint()
-        hud.earn(w.finalReward)
+
         sound.cue('cash')
         notify('Broadcast stopped · The Ember Ring is down · +$'+w.finalReward)
       }
@@ -231,8 +250,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     if(channel>3+state.towers.length)channel=1
     input.choice=0
     truck.upgrade(state.truck)
-    write('balance',free?'SANDBOX':'$'+state.money+'  ·  CAREER')
-    write('info',!free&&!account.persistent()?'Save unavailable':state.completedCalls+' calls  /  '+(free?truckLevels[state.truck].name:'District '+level(state)))
+    write('balance',free?'Sandbox':'$'+state.money.toLocaleString('en-US'))
     if(input.shop){sound.mix();return}
     time+=dt
     if(time>noticeUntil)write('notice','')
@@ -246,7 +264,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     }else if(input.reset){
       resetBoxes()
       if(city){
-        const reset=calls.reduce((best,c,index)=>distance(pos,c)<distance(pos,calls[best])?index:best,0)
+        const reset=city.sites.reduce((best,a)=>distance(pos,a.site)<distance(pos,city!.sites[best].site)?a.i:best,0)
         const repeat=state.world.victory&&state.world.local[reset].clear
         city.restart(reset)
         if(repeat&&reset&&!input.carrying&&!mission.airborne()&&state.world.local[reset].evacuated){
@@ -281,7 +299,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
         const cash=rescuePay(state)
         state.money+=cash
         const reward=awardGoals(state)
-        hud.earn(cash+reward.amount)
+
         notify(mission.site.name+' safe · Rescue +$'+cash)
         sound.cue('cash')
         console.info('[Firefight]',{event:'resident',earned:cash+reward.amount})
@@ -290,11 +308,12 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     }
     if(city){
       const report=advanceWorld(state,dt)
-      if(report.cash){hud.earn(report.cash);sound.cue('cash')}
-      if(report.events.length)notify(report.events.join(' · '))
+      if(report.cash){sound.cue('cash')}
+      const arrest=report.events.find(item=>item.includes('arrested'))
+      if(arrest)notify(arrest)
       const ignited=city.timers(dt,input.carrying||mission.airborne()?mission.site.index:0,(i,cash)=>{
         notify(calls[i].name+' · Patrol stopped an arsonist')
-        hud.earn(cash)
+
         sound.cue('cash')
         checkpoint()
       })
@@ -306,7 +325,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
       }
       if(ignited.length||report.cash||time-lastSave>w.checkpoint)checkpoint()
     }
-    const nextCall=people.update(dt,time,delay,city&&state.world.local.map(a=>a.timer),!!city&&state.world.victory,city&&state.world.local.map(a=>a.rest>a.timer&&a.clear))
+    const nextCall=people.update(dt,time,delay,city&&state.world.local.map(a=>a.timer),!!city&&state.world.victory,city&&state.world.local.map(a=>a.rest>a.timer&&a.clear),city?.sites.map(a=>a.site))
     if(delay&&!input.carrying&&!mission.airborne()){
       delay=Math.max(0,delay-dt)
       if(!delay)dispatch(nextCall)
@@ -400,16 +419,13 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
           notify(a.site.name+' · Fire spreading again')
           continue
         }
-        const clue=city.finish(a.i,fraction)
+        city.finish(a.i,fraction)
         const cash=payout(state,a.site.pay,fraction,a.data.district)
         state.money+=cash
         if(fraction){state.completedCalls++;sound.cue('out')}
         const reward=awardGoals(state)
         const total=cash+reward.amount
-        if(total){hud.earn(total);sound.cue('cash')}
-        const labels:string[]=reward.won.map(g=>g.label)
-        if(clue)labels.push(a.site.name+' evidence · J')
-        hud.show(state,time,fraction,a.i?(a.data.evacuated?'Evacuated':'Rescue still available'):a.site.name,cash,0,reward.amount,labels,false)
+        if(total){sound.cue('cash')}
         console.info('[Firefight]',{event:'call',site:a.site.name,seconds:Math.round(a.data.elapsed),earned:total})
         if(a.i===call)input.latched=false
         checkpoint()
@@ -455,26 +471,19 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
       won.push(...goals.won.map(g=>g.label))
       account.save()
       const earned=(finished?payment:0)+(rescued?bonus:0)+goals.amount
-      if(earned){hud.earn(earned);sound.cue('cash')}
-      hud.show(state,time,saved,bonusPaid?'Resident safe':mission.waypoint()?'Rescue pending':'No resident',payment,bonus,rewards,won,free)
+      if(earned){sound.cue('cash')}
       console.info('[Firefight]',{event:finished?'call':'late rescue',site:site.name,district,seconds:Math.round(time-started),earned,total:payment+bonus+rewards})
     }
-    const objective=delay?'CLEAR   /   '+calls[pending].name+' in '+Math.ceil(delay)+'s':site.name.toUpperCase()+'  ·  '+Math.round(distance(location,site))+' m\n'+burning+' ACTIVE  /  '+(free?'N · Next':'Up to $'+payout(state,site.pay,1,district))
-    const rescueTarget=mission.waypoint()
-    const inside=call===rescueSite.index&&cells.some(c=>c.inside&&c.heat>0)
-    const rescueInfo=rescueTarget?'\n+ '+(input.carrying||mission.airborne()?'Safe zone':mission.site.name)+' · '+Math.round(distance(location,rescueTarget))+' m':''
-    const threat=city&&!state.world.victory&&!state.world.operation?city.sites.find(a=>a.i&&a.data.clear&&a.data.timer<=w.warning):undefined
-    const headline=transmit?'LAST SIGNAL · E at camera desk\nStation · '+Math.round(distance(location,desk))+' m':
-      (city&&state.world.operation?'LAST SIGNAL · '+state.world.local.slice(1).filter(a=>!a.clear).length+' left\n':'')+
-      (city&&closest<0?'CEDAR CLEAR · J for world dispatch':objective)+(threat?'\nThreat · '+threat.site.name+' in '+Math.ceil(threat.data.timer)+'s':'')
-    write('goal',headline+rescueInfo+(inside?'\nHouse 12  /  '+(door.closed()?'Axe required':'Interior fire'):''))
+    const contained=state.world.local.slice(1).filter(a=>a.clear).length
+    const clear=city?Math.round(100*contained/(calls.length-1)):burning?0:100
+    write('goal','Cedar · '+clear+'% clear')
     write('supply',away||!knowTruck?'':line.hint(pos,atTruck))
     const prompt=held?'F or E  ·  Drop on clear ground':facingDoor?'2 · Axe   /   F · Chop door   /   '+door.remaining()+' hits left':atBench?'E  ·  Open workbench':atDesk?'E  ·  Camera desk':
       pickup>=0?'E  ·  Collect '+pickups[pickup].name:atTruck&&knowTruck?'E  ·  Drive truck':target?'E  ·  Pick up crate   /   Axe to break':
       empty?'Empty  ·  Find the purple '+(slot+1)+' on your map':
       [input.latched?'F  ·  Stop spray':burning&&distance(pos,site)<tier.range+e.nearby?
         (distance(pos,site)>tier.range?'Move closer · ':'F · Spray · ')+tier.range+' m':
-        delay&&!free&&!rescueTarget?'Workbench · Gold B on map':'', '', '',...pickups.map(p=>p.help)][slot]
+        '', '', '',...pickups.map(p=>p.help)][slot]
     write('hint',input.build?blueprint:input.flying?flight:input.driving?speed+' km/h  ·  WASD drive  /  E exit  /  R return'+(state.truck===2?'  /  F pump '+(pumping?'ON':'OFF'):''):
       input.feed?'CAM 0'+channel+'  ·  1 Yard  /  2 Incident  /  3 Forest'+(knowTowers?'  /  4–6 Towers':'')+'  /  E exit':
       input.carrying?'Carrying '+mission.site.name.toLowerCase()+'  /  F · Throw toward green +':
@@ -495,6 +504,11 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     }
   }
   function render(renderer:T.WebGLRenderer){
+    if(input.visit>=0){
+      street??=plazaScene()
+      street(renderer,input.visit,input.townX,input.townZ,camera.aspect)
+      return
+    }
     const eye=camera.position.y
     if(!input.driving&&!input.flying)camera.position.y-=input.landingDip
     renderer.render(scene,input.feed?feed:camera)

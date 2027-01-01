@@ -1,14 +1,38 @@
 import {cities,world as w,posts} from '../data/world'
-import {calls} from '../data/district'
+import {calls,extent,type Point} from '../data/district'
 import type {Career} from './backup'
-import {factor} from './economy'
+import {factor,price} from './economy'
+import {upgrades,type Upgrade} from '../data/career'
+export type Department='crew'|'police'
+export const stationKeys=['training','grants','rebuild','mains','watch','intercept','bounty'] as const
+export type StationKey=typeof stationKeys[number]
+const blankLevels=()=>Object.fromEntries(stationKeys.map(k=>[k,0])) as Record<StationKey,number>
+export const localFactor=(s:Career,i:number,k:StationKey)=>factor(s,k)+s.world.cities[i].levels[k]*upgrades[k].step
+export function stationBuy(s:Career,i:number,unit:Department,k:Upgrade){
+  const city=s.world.cities[i]
+  if(!city?.[unit]||!stationKeys.includes(k as StationKey)||upgrades[k].tab!==(unit==='crew'?'Crews':'Police'))return false
+  const key=k as StationKey,n=city.levels[key],cost=price(k,n)
+  if(n>=upgrades[k].max||cost>s.money)return false
+  city.levels[key]++
+  s.money-=cost
+  return true
+}
+function readLevels(data:Record<StationKey,number>|undefined){
+  const result=blankLevels()
+  if(data)for(const k of stationKeys){
+    const n=data[k]
+    if(!Number.isSafeInteger(n)||n<0||n>upgrades[k].max)throw Error('Invalid department level')
+    result[k]=n
+  }
+  return result
+}
 
 export type Snapshot={cooled:boolean,patches:number[][]}
 export const newWorld=()=>({
   victory:false,operation:false,launchPending:false,dividend:0,
-  local:calls.map(()=>({clear:false,lead:false,evacuated:false,timer:0,district:0,elapsed:0,grid:null as Snapshot|null,
+  local:calls.map(()=>({origin:null as Point|null,clear:false,lead:false,evacuated:false,timer:0,district:0,elapsed:0,grid:null as Snapshot|null,
     crew:0,police:0,tank:0,rest:0,arrests:0})),
-  cities:cities.map(c=>({heat:c.fire,crew:0,police:0,clock:0,secure:false}))
+  cities:cities.map(c=>({levels:blankLevels(),heat:c.fire,crew:0,police:0,clock:0,secure:false}))
 })
 export type World=ReturnType<typeof newWorld>
 export type Unit='crew'|'police'
@@ -48,11 +72,11 @@ export function hire(s:Career,i:number,unit:Unit){
   c[unit]++
   return true
 }
-export const flow=(s:Career,i:number)=>s.world.cities[i].crew*w.crewFlow*factor(s,'training')*factor(s,'mains')
-export const attackTime=(s:Career)=>w.attackTime*factor(s,'watch')
-export const caseTime=(s:Career,i:number)=>w.caseTime/(s.world.cities[i].police*factor(s,'intercept'))
+export const flow=(s:Career,i:number)=>s.world.cities[i].crew*w.crewFlow*localFactor(s,i,'training')*localFactor(s,i,'mains')
+export const attackTime=(s:Career,i?:number)=>w.attackTime*(i===undefined?factor(s,'watch'):localFactor(s,i,'watch'))
+export const caseTime=(s:Career,i:number)=>w.caseTime/(s.world.cities[i].police*localFactor(s,i,'intercept'))
 export const income=(s:Career)=>Math.round(s.world.cities.reduce((total,c,i)=>
-  c.secure?total+cities[i].grant*w.income*(c.crew+c.police)*factor(s,'rebuild'):total,0))
+  c.secure?total+cities[i].grant*w.income*(c.crew+c.police)*localFactor(s,i,'rebuild'):total,0))
 export function advanceWorld(s:Career,dt:number){
   const b=s.world,events:string[]=[]
   let cash=0
@@ -62,7 +86,7 @@ export function advanceWorld(s:Career,dt:number){
     if(c.heat>0){
       c.heat=Math.max(0,c.heat-dt*flow(s,i))
       if(!c.heat){
-        cash+=Math.round(city.grant*factor(s,'grants'))
+        cash+=Math.round(city.grant*localFactor(s,i,'grants'))
         c.clock=0
         events.push(city.name+' contained')
       }
@@ -71,9 +95,9 @@ export function advanceWorld(s:Career,dt:number){
       if(c.police&&c.clock>=caseTime(s,i)){
         c.secure=true
         c.clock=0
-        cash+=Math.round(city.grant*w.arrestGrant*factor(s,'bounty'))
+        cash+=Math.round(city.grant*w.arrestGrant*localFactor(s,i,'bounty'))
         events.push(city.name+' · Cell arrested · New evidence')
-      }else if(!c.police&&c.clock>=attackTime(s)){
+      }else if(!c.police&&c.clock>=attackTime(s,i)){
         c.clock=0
         c.heat=city.fire
         events.push(city.name+' · Arson reported')
@@ -122,7 +146,7 @@ export function readWorld(raw:World):World{
   b.operation=flag(raw.operation)
   b.launchPending=flag(raw.launchPending)
   b.cities=raw.cities.map((c,i)=>({
-    crew:number(c.crew,w.maxStaff,true),police:number(c.police,w.maxStaff,true),secure:flag(c.secure),
+    levels:readLevels(c.levels),crew:number(c.crew,w.maxStaff,true),police:number(c.police,w.maxStaff,true),secure:flag(c.secure),
     heat:number(c.heat,cities[i].fire),clock:number(c.clock)
   }))
   b.local=raw.local.map(a=>{
@@ -134,7 +158,9 @@ export function readWorld(raw:World):World{
         return [number(p[0],1),number(p[1]),number(p[2]),number(p[3],1)]
       })}
     }
-    return {clear:flag(a.clear),lead:flag(a.lead),evacuated:flag(a.evacuated),timer:number(a.timer),elapsed:number(a.elapsed),district:number(a.district,Number.MAX_SAFE_INTEGER,true),grid,
+    const origin=a.origin??null
+    if(origin&&(!Number.isFinite(origin.x)||!Number.isFinite(origin.z)||Math.max(Math.abs(origin.x),Math.abs(origin.z))>extent))throw Error('Invalid fire origin')
+    return {origin:origin?{x:origin.x,z:origin.z}:null,clear:flag(a.clear),lead:flag(a.lead),evacuated:flag(a.evacuated),timer:number(a.timer),elapsed:number(a.elapsed),district:number(a.district,Number.MAX_SAFE_INTEGER,true),grid,
       crew:number(a.crew,posts.max,true),police:number(a.police,posts.max,true),tank:number(a.tank,posts.max,true),rest:number(a.rest),arrests:number(a.arrests,Number.MAX_SAFE_INTEGER,true)}
   })
   return b

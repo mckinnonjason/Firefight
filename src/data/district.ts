@@ -1,3 +1,4 @@
+import {homes,houseTop} from './homes'
 export const extent=66
 export const roads={x:[-29,29],z:[-32,20],width:9}
 export const calls=[
@@ -11,8 +12,7 @@ export const calls=[
 export const houses=[
   {x:44,z:3,w:14,d:10,h:5,color:'#e79650'},
   {x:46,z:-16,w:16,d:11,h:6,color:'#7da0bb'},
-  {x:44,z:-52,w:12,d:9,h:5,color:'#cc664b'},
-  {x:-45,z:-23,w:15,d:8,h:6,color:'#e8ba75'},
+  ...homes.map(h=>({...h,w:12,d:10,h:houseTop})),
   {x:-47,z:2,w:14,d:11,h:5,color:'#94afa4'},
   {x:2,z:55,w:31,d:12,h:9,color:'#4a7694'},
   {x:44,z:44,w:15,d:13,h:7,color:'#c26b4a'},
@@ -47,7 +47,7 @@ export const woods=Array.from({length:180},(_,i)=>{
   const a=i*2.4,r=69+i%9
   if(i<105)return {x:Math.cos(a)*r,z:Math.sin(a)*r}
   return {x:-60+((i*37)%24),z:29+((i*53)%33)}
-}).filter(t=>Math.hypot(t.x+44,t.z-39)>7)
+}).filter(t=>Math.hypot(t.x+44,t.z-39)>7&&!homes.some(h=>Math.abs(t.x-h.x)<8&&Math.abs(t.z-h.z)<8))
 export type Point={x:number,z:number}
 export const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
 

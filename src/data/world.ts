@@ -1,10 +1,9 @@
+import {homes,floorHeight} from './homes'
 import {rescueSite} from './district'
 export const civilians=[
-  {...rescueSite,name:'Resident',shirt:0x12b0ab},
-  {index:2,name:'Hiker',shirt:0x9c62b8,resident:{x:-49,z:41},rally:{x:-31,z:35}},
-  {index:3,name:'Loader',shirt:0xde7d22,resident:{x:8,z:47},rally:{x:1,z:30}},
-  {index:4,name:'Ranger',shirt:0x40804e,resident:{x:39,z:-44},rally:{x:52,z:-32}},
-  {index:5,name:'Mechanic',shirt:0x3469bd,resident:{x:-51,z:-17},rally:{x:-32,z:-11}}
+  {...rescueSite,y:0,name:'Resident',shirt:0x12b0ab},
+  ...homes.map((h,i)=>({index:i+2,name:h.name,shirt:h.shirt,y:floorHeight,
+    resident:{x:h.x+2,z:h.z+1},rally:{x:h.x+2,z:h.z+12}}))
 ]
 export const cities=[
   {name:'Port Azure',hazard:'Dockside warehouses',fire:100,cost:200,grant:360,lead:'A shipping ledger connects five emergency supply diversions.'},
@@ -32,3 +31,4 @@ export const posts={
   sites:[1,1,1,-1,1,1]
 }
 export const fleet={truckRange:24,acceleration:2.5,turn:1.8,climb:9,refill:2.5,roofPower:1.25,monitorPower:.48}
+export const plaza={half:12,walk:6,desk:6,radius:2.5,street:3,colors:['#3d7b96','#568763','#7589a2','#986753','#595989','#389a91']}

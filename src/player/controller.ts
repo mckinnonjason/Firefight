@@ -1,3 +1,4 @@
+import {plaza} from '../data/world'
 import {PerspectiveCamera,Vector3} from 'three'
 import {player as p} from '../data/config'
 import {motion} from '../data/movement'
@@ -17,7 +18,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     use:false,reset:false,free:false,build:false,place:false,remove:false,
     flying:false,vertical:0,drop:false,ignite:false,carrying:false,
     doorClosed:false,hose:false,respawn:false,runFov:0,landingDip:0,runScale:1,
-    goals:false,tabStep:0,closeShop,command:false
+    goals:false,tabStep:0,closeShop,command:false,visit:-1,townX:0,townZ:8,office:'' as ''|'crew'|'police'
   }
   const trackpad=document.querySelector<HTMLInputElement>('#trackpad')!
   const effects=document.querySelector<HTMLInputElement>('#motionEffects')!
@@ -28,6 +29,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   const active=()=>input.shop||input.free||document.pointerLockElement===canvas
   function closeShop(){
     input.shop=input.command=false
+    input.office=''
     document.querySelector<HTMLElement>('#panel')!.hidden=true
     if(!input.free&&document.pointerLockElement!==canvas){
       canvas.requestPointerLock()?.catch(()=>syncMenu())
@@ -49,6 +51,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     drag=undefined
     input.map=input.shop=input.feed=input.interact=false
     input.goals=input.command=false
+    input.office=''
     input.build=input.place=input.remove=input.drop=input.next=input.ignite=input.hose=false
     input.choice=0
     document.querySelector<HTMLElement>('#panel')!.hidden=true
@@ -88,6 +91,12 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     if(e.code==='Escape')return pause()
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
     if(e.repeat)return
+    if(input.visit>=0&&!input.shop){
+      if(e.code==='KeyJ'){input.visit=-1;keys.clear();input.interact=false}
+      else if(e.code==='KeyE'){input.interact=true;keys.clear()}
+      else keys.add(e.code)
+      return
+    }
     if(e.code==='KeyM' && !input.shop && !input.feed){
       input.map=!input.map
       keys.clear()
@@ -106,7 +115,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
       return
     }
     if(e.code==='KeyG'){input.goals=!input.goals;return}
-    if(e.code==='KeyJ'&&!input.build){
+    if(e.code==='KeyJ'&&!input.build&&!input.flying&&!input.driving&&!input.carrying){
       keys.clear()
       input.held=input.latched=input.use=jump=auto=false
       input.command=input.shop=true
@@ -156,6 +165,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   })
   window.addEventListener('keyup',e=>keys.delete(e.code))
   window.addEventListener('mousedown',e=>{
+    if(input.visit>=0)return
     if(input.free&&!input.map&&!input.shop&&!input.feed&&e.target instanceof Element){
       if(e.target.closest('#map')){
         input.map=true
@@ -194,7 +204,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   })
   camera.position.set(...p.spawn)
   camera.rotation.set(p.pitch,p.yaw,0,'YXZ')
-  const look=lookInput(camera,()=>active()&&!input.map&&!input.shop&&!input.feed&&!input.driving,()=>input.free)
+  const look=lookInput(camera,()=>input.visit<0&&active()&&!input.map&&!input.shop&&!input.feed&&!input.driving,()=>input.free)
   let walk=movement(camera.position),inVehicle=false
   const direction=new Vector3(),up=new Vector3(0,1,0)
   const down=(code:string)=>Number(keys.has(code))
@@ -207,6 +217,13 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
       keys.clear()
       input.respawn=auto=jump=false
       walk=movement(camera.position)
+    }
+    if(input.visit>=0){
+      if(!input.shop){
+        input.townX=Math.max(-plaza.half,Math.min(plaza.half,input.townX+plaza.walk*dt*(down('KeyD')+down('ArrowRight')-down('KeyA')-down('ArrowLeft'))))
+        input.townZ=Math.max(0,Math.min(10,input.townZ+plaza.walk*dt*(down('KeyS')+down('ArrowDown')-down('KeyW')-down('ArrowUp'))))
+      }
+      return true
     }
     if(!input.shop&&!input.feed&&!input.map&&!input.driving){
       const turn=p.keyboardLookSpeed*dt

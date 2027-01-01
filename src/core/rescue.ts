@@ -46,7 +46,7 @@ export function rescue(scene:T.Scene,walls:T.Box3[]=[],s=civilians[0]){
   let status:'off'|'waiting'|'carrying'|'airborne'|'safe'='off'
   function reset(call:number){
     status=call===s.index?'waiting':'off'
-    feet.set(s.resident.x,0,s.resident.z)
+    feet.set(s.resident.x,s.y,s.resident.z)
   }
   function toss(pos:T.Vector3,yaw:number,pitch:number){
     if(status!=='carrying')return

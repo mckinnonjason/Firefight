@@ -6,17 +6,23 @@ A city is burning in every time zone. You have one station, a civilian calling f
 
 Career is a persistent game. Sandbox remains the place to experiment for free. All money is fictional. No real purchases, ads, daily deadlines, offline losses or required resets.
 
+## Planned first-launch story video
+
+Play a short, skippable prologue once per profile. Open on a quiet night shift in Cedar, then cut to the Ember Ring sending a synchronized signal. Massive fireballs streak across a view of Earth and break into glowing fragments over the cities. As each district lights up, the camera follows one falling ember down to the station. The last frame matches the player's starting view. Fade in the minimap and hand over control immediately.
+
+Use original footage, captions for the dispatch message and a reduced-motion still sequence. Save completion on skip or finish, provide Replay in the menu, and keep returning players out of the intro. If the video fails to load, start the game.
+
 ## First release and acceptance criteria
 
-The current release includes these seven milestones, five optional rescues, 30 workbench upgrades, five neighborhood posts, five regional teams and Last Signal. The strategic cities run alongside the playable Cedar map. The final operation opens after ten clues. It requires containment at all five local sites and a transmission from the station desk.
+The current release includes these seven milestones, five optional rescues, 30 upgrade paths across the bench and stations, five neighborhood posts, five regional teams and Last Signal. The strategic cities run alongside the playable Cedar map. The final operation opens after ten clues. It requires containment at all five local sites and a transmission from the station desk.
 
 1. Light all five Cedar incident sites alongside the station drill. Put every fire on the map. Players choose where to go. Nearby incidents spread and take damage together. Distant incidents stay at their last state until someone can intervene. This prevents a new player losing a district while learning to spray.
 2. Save containment, partially cooled fires, deployment levels, police work, evidence and the final outcome. Keep old saves. A replacement call must never pay twice for one clear.
-3. Give each of five additional cities its own fire meter, crew, police and threat timer. Manage them at the station. These are strategic locations initially. The only walkable map in the first release is Cedar.
+3. Give each of five additional cities its own fire meter, crew, police and threat timer. Manage them at the station. These are strategic locations initially. Each city has a walkable station street with separate fire and police counters. Cedar has a full playable district.
 4. Let a crew fight a city's fire while the player responds elsewhere. After containment, a local patrol can stop the next arson attempt, collect evidence and protect that city. Unprotected cities can burn again. Rebuilding a crew must never be necessary after a setback.
 5. Record where the fires started, where arrests occurred and how the cases connect. Give the player a final operation with explicit requirements. Once the ring is stopped, honor the victory. Continue with voluntary training, cleanup and goals.
 6. Make the resident an optional side quest even while other fires burn. Never replace a carried person with a new dispatch. Reward rescue and suppression separately.
-7. Expand the workbench with direct vehicle, water, safety, equipment, crew and policing improvements. Every purchase must affect the game, show its next value and survive a round trip through a save file.
+7. Offer vehicle, water, safety and equipment upgrade trees at the bench. Sell crew and policing improvements at local stations. Every purchase must affect the game, show its next value and survive a round trip through a save file.
 
 ## Chapters and reveals
 
@@ -41,7 +47,7 @@ The first column describes the early priorities. The last column is the future b
 | Engine | Speed, acceleration, steering, pump reach and pressure | Tank size, crew seats, outriggers, repair bay, auto-routing |
 | Air | Cruise, climb, drop radius, refill time | Sling rescue, pilot training, formation drops, spotting |
 | Water | Hydrant hose length, stream reach, crew pressure | Lake intakes, reservoirs, wells, pumps, city mains, redundancy |
-| Crews | Individual city staffing, global suppression and contract payouts | Specialists, station expansion, linked mutual aid, schedules |
+| Crews | Individual city staffing, local suppression and contract payouts | Specialists, station expansion, linked mutual aid, schedules |
 | Police | Local patrols, response training, interception rewards | Detectives, camera dispatch, cross-city coordination |
 | City | Contracts, resident bonuses, protection and rebuilding | Hospitals, shelters, utilities, evacuation routes, tax base |
 
@@ -50,7 +56,7 @@ Keep the ten tools as visible milestones. Combine cheap frequent purchases with 
 ## Expansion milestones after the first release
 
 ### A. More people worth saving
-- Expand the four outdoor rescue sites with interiors, alternate approaches and routes that change as structures burn. The depot worker, hiker, ranger, mechanic and House 12 resident are already playable.
+- Four two-story houses now have staircases, front and rear doors and upper rescue windows. Next, let fire change which exits are usable. The depot worker, hiker, ranger, mechanic and House 12 resident are already playable.
 - Add smoke-filled corridors, doors that can be cooled, trapped families, evacuation buses and temporary shelters. Carrying, throwing and walking out must all count once.
 - Test dying while carrying, leaving during a rescue, clearing a district before evacuation and returning to a saved game.
 

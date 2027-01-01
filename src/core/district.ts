@@ -1,3 +1,4 @@
+import {homeParts,homes,isHome,houseTop} from '../data/homes'
 import {houses,woods,roads,hydrants} from '../data/district'
 
 type Box=(x:number,y:number,z:number,w:number,h:number,d:number,c:string)=>void
@@ -42,7 +43,26 @@ export function district(box:Box,cone:Box,sign:Sign){
       box(x,1.09,z,.24,.15,.24,red)
     }
   }
+  for(const b of homeParts)box((b.left+b.right)/2,(b.bottom+b.top)/2,(b.back+b.front)/2,b.right-b.left,b.top-b.bottom,b.front-b.back,b.color)
+  for(const h of homes){
+    const {x,z}=h
+    sign(''+h.number,x-2,5.6,z+5.05,2.8,1.25)
+    sign('EXIT',x,2.85,z-4.72,2,.55)
+    sign('UP',x-4,1.8,z+5.05,1.55,.66)
+    for(const y of [3.35,houseTop]){
+      box(x,y,z+5.08,12.45,.2,.28,white)
+      box(x,y,z-5.08,12.45,.2,.28,white)
+    }
+    for(const dx of [.1,3.9])box(x+dx,5.5,z+5,.16,3.5,.22,white)
+    for(const dx of [-4,4]){
+      box(x+dx,1.85,z+5.04,2.25,1.65,.09,navy)
+      box(x+dx,1.85,z+5.12,2,1.4,.09,glass)
+      box(x+dx,1.85,z+5.2,.1,1.5,.1,white)
+    }
+    box(x+2,.03,z+1,4,.05,3,glass)
+  }
   for(const {x,z,w,d,h,color} of houses){
+    if(isHome({x,z}))continue
     const front=z+d/2
     box(x,h,z,w+.65,.48,d+.6,navy)
     if(x===44&&z===3){

@@ -37,7 +37,7 @@ You can steer in the air and tap Space just after leaving a ledge or just before
 
 ## The Ember Ring campaign
 
-Press **J** anywhere in Career. Close the panel to advance time. The five regional cities are strategic locations. Cedar is the district you can explore on foot and by vehicle.
+Press **J** anywhere in Career. Close the panel to advance time. Visit a regional city or Cedar posts, walk with WASD to the fire or police counter and press E to hire and train that department. E closes the counter and J returns to Cedar. Cedar is the district you can explore on foot and by vehicle.
 
 - **Regional cities** start at 100% fire. Send a crew to Port Azure for $200. Once contained, a city pays a grant. Without police, the Ember Ring can reignite it. Hire police for $160 in Port Azure to catch the local cell after containment. Secured cities generate rebuilding income every 20 seconds of active play. Crew and police levels both increase this income.
 - **Cedar posts** unlock separately the first time you save each neighborhood. Hire a street crew, add a water tank to improve its spray and post police to intercept repeat attacks. Patrols need recovery time between arrests. Your crew works outdoors while you handle indoor flames.
@@ -46,7 +46,7 @@ Press **J** anywhere in Career. Close the panel to advance time. The five region
 
 ## Optional rescues
 
-Each site has its own civilian and evacuation point. Open M for the green crosses. Look for a hiker in Pine Grove, a loader at Freight Depot, a ranger at North Ridge, a mechanic at Mill Street and the resident at Cedar Row. The nearest civilian's marker switches to their safe zone while you carry them.
+All residents start in homes. Four are upstairs. Take the stairs on the left and aim a level throw through the large front window toward the rescue ring, or use either ground floor exit. Open M for the green crosses. Look for a hiker in Pine Grove, a loader at Freight Depot, a ranger at North Ridge, a mechanic at Mill Street and the resident at Cedar Row. The nearest civilian's marker switches to their safe zone while you carry them.
 
 At Cedar Row, find the orange house numbered 12. Face the front door up close, equip the axe with 2 and hold F for three swings. Switch to 1 and spray a path through the interior. The roof shields these fires from helicopter drops.
 
@@ -56,27 +56,27 @@ You can also run while carrying someone at 80% speed. Press F to throw them towa
 
 Standing in fire costs 31 HP per second. After five seconds away from flames, health regenerates. At zero HP you respawn at the station with full health and three seconds of protection. A resident you were carrying returns to the house.
 
-The training fire stays on its five trays. Outdoor fires spread through multiple rows of fuel. Heat travels faster to the east. Wet patches resist reignition for 26 seconds on Career city calls and four seconds in Sandbox and the drill. A fire that consumes the entire site pays nothing.
+Outdoor ignitions move between open blocks on new calls. The drill stays by the station and the House 12 call includes the house and its street. Flames spread directly across the ground. Heat travels faster to the east. Wet patches resist reignition for 26 seconds on Career city calls and four seconds in Sandbox and the drill. A fire that consumes the entire site pays nothing.
 
 ## Upgrades and goals
 
 Click a tab at the station workbench or use the left and right arrows. Keys 1–4 keep their equipment and recall shortcuts. Keys 5–9 buy one level of the upgrades shown on the current tab. Buy Max spends only what you can afford. In free Sandbox, Buy Max adds ten levels to an uncapped upgrade.
 
-There are 30 upgrade tracks. Hose includes foam retention and monitor pressure. Firefighter includes armor, first aid and axe speed. Vehicles buys the actual equipment. Truck and Air tune the vehicles. Water improves the supply line, hydrant reach and mains. Crews and Police improve the entire network. The table below lists the original seven tracks.
+Choose a branch at the bench to preview a level, buy one or buy as many as you can afford. Later shows future levels. Progress carries across tools. Buy vehicles under Vehicles and tune them under Truck or Aircraft. Hydrant crew power is sold at Cedar fire station. Regional upgrades are sold by the corresponding city department.
 
 The next level costs the starting price multiplied by 1.18 raised to the current level, rounded to whole dollars. Each level adds a fixed amount based on the original stat.
 
 | Upgrade | Per level | First cost | Limit |
 | --- | --- | --- | --- |
 | Water power | +8% | $40 | Unlimited |
-| Range | +1.5 m | $50 | 20 |
-| Spray width | +5% | $60 | 20 |
-| Run speed | +3% | $75 | 10 |
+| Range | +1.5 m | $50 | 40 |
+| Spray width | +5% | $60 | 40 |
+| Run speed | +3% | $75 | 20 |
 | City contract | +10% call pay | $100 | Unlimited |
 | Rescue bonus | +15% | $100 | Unlimited |
 | Hydrant crew power | +10% | $150 | Unlimited |
 
-Every five saved calls increase the district level. Each level adds 15% to base call pay and increases the difficulty of newly started fires. Results show fuel saved, earnings, rescue status and progress to your next tool. The browser console logs active call seconds and earnings. Rescues have separate entries.
+Every five saved calls increase the district level. Each level adds 15% to base call pay and increases the difficulty of newly started fires. The minimap shows cash and the percentage of the five Cedar incidents currently clear. The drill is separate. Earlier containment earns a larger payout. The browser console logs active call seconds and earnings. Rescues have separate entries.
 
 Press G for goals. They pay automatically once each. Career introduces the truck, watchtowers and aircraft after one, three and five saved calls. Existing equipment remains usable. Sound effects and volume are under **Graphics and controls**.
 
@@ -88,7 +88,7 @@ Park near a blue W on the expanded map. Press H beside the truck, walk up to the
 
 The helipad is south of the station. Hold Space to take off and Shift to descend. Look around with the mouse, trackpad drag or arrows. W and S fly forward and backward relative to your view. A and D strafe. Water falls directly below the aircraft. The cyan ring shows coverage and turns amber during cooldown. Land on open ground before pressing E to exit. The Tanker has a wider drop than the Scout.
 
-Enter the center bay and approach the blue screen on the right to use the camera desk. Press E, then 1 for the yard, 2 for the active call, 3 for the forest, or 4–6 for towers you built. Each tower points at its closest fixed incident site. The district supports three towers. Each costs $300 in Career, refunded on removal.
+Enter the center bay and approach the blue screen on the right to use the camera desk. Press E, then 1 for the yard, 2 for the active call, 3 for the forest, or 4–6 for towers you built. Each tower points at its closest incident site. The district supports three towers. Each costs $300 in Career, refunded on removal.
 
 ## Progress
 

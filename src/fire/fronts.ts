@@ -1,3 +1,4 @@
+import {ignitionPoint} from '../data/ignition'
 import * as T from 'three'
 import {calls,distance,type Point} from '../data/district'
 import {world as w} from '../data/world'
@@ -11,11 +12,17 @@ import type {Career} from '../meta/backup'
 // grids consume fuel so a distant neighborhood cannot burn out unattended.
 export function fronts(scene:T.Scene,drill:ReturnType<typeof fireDrill>,state:Career){
   const local=state.world.local
-  const sites=calls.map((site,i)=>{
+  function place(i:number){
+    const others=local.flatMap((a,n)=>n!==i&&a.origin?[a.origin]:[])
+    return ignitionPoint(i,others)
+  }
+  const sites=calls.map((base,i)=>{
     const group=new T.Group()
     scene.add(group)
     const fire=i?fireDrill(group,true):drill
     const data=local[i]
+    data.origin??=data.grid?{x:base.x,z:base.z}:place(i)
+    const site={...base,...data.origin}
     if(!data.district)data.district=level(state)
     fire.reset(i,site,data.district)
     if(data.grid)fire.restore(data.grid)
@@ -23,7 +30,7 @@ export function fronts(scene:T.Scene,drill:ReturnType<typeof fireDrill>,state:Ca
     group.visible=!data.clear
     let post:ReturnType<typeof stationPost>|undefined
     function support(time:number){
-      if(!post&&(data.crew||data.tank||data.police))post=stationPost(scene,i,state)
+      if(!post&&(data.crew||data.tank||data.police))post=stationPost(scene,i,state,site)
       return post?.(time,fire.cells)
     }
     return {site,i,fire,data,group,support}
@@ -68,6 +75,10 @@ export function fronts(scene:T.Scene,drill:ReturnType<typeof fireDrill>,state:Ca
   function finish(i:number,saved:number){
     const {data,group,fire}=sites[i]
     fire.extinguish()
+    if(i){
+      data.origin=place(i)
+      Object.assign(sites[i].site,data.origin)
+    }
     data.clear=true
     data.grid=null
     group.visible=false

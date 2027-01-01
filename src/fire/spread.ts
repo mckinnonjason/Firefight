@@ -21,7 +21,7 @@ export function fireGrid(){
     elapsed=0
     cooled=false
     cells.forEach((c,i)=>{
-      c.position.set(site.x+(i%5-2)*d.spacing,.21,site.z+(Math.floor(i/5)-(bed.rows-1)/2)*d.spacing)
+      c.position.set(site.x+(i%5-2)*d.spacing,.08,site.z+(Math.floor(i/5)-(bed.rows-1)/2)*d.spacing)
       c.size=c.heat=i===2+5*Math.floor(bed.rows/2)?1:0
       c.enabled=i<bed.rows*5
       c.inside=n===rescueSite.index&&i>=10

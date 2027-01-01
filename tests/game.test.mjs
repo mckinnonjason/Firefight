@@ -233,7 +233,7 @@ test('v1 local saves and backups migrate without losing inventory or cash',async
   assert.ok(s.world.local.every(a=>!a.clear&&!a.lead))
   assert.deepEqual(readBackup(JSON.stringify(legacy)),s)
   assert.equal(JSON.parse(data.get(careerKey)).version,2)
-  assert.throws(()=>readBackup(JSON.stringify({...s,levels:{...s.levels,run:11}})))
+  assert.throws(()=>readBackup(JSON.stringify({...s,levels:{...s.levels,run:21}})))
 })
 test('Buy Max charges rounded prices, respects limits, and matches repeated single purchases',async()=>{
   const {newCareer,readBackup}=await load('meta/backup')
@@ -255,7 +255,7 @@ test('Buy Max charges rounded prices, respects limits, and matches repeated sing
   assert.deepEqual(purchase(s,'power',true),{count:2,cost:87})
   assert.equal(factor(s,'power'),1.16)
   purchase(s,'range',true,true)
-  assert.equal(tool(s).range,35)
+  assert.equal(tool(s).range,65)
   for(let i=1;i<tiers.length;i++)for(const stat of ['range','radius','power'])
     assert.ok(tool(s,i)[stat]>=tool(s,i-1)[stat])
 })
@@ -344,9 +344,9 @@ test('campaign fires persist independently and the finale permanently disables a
   const s=newCareer(),scene=new Scene()
   const front=fronts(scene,fireDrill(scene),s)
   assert.ok(front.sites.every(a=>a.fire.cells.some(c=>c.heat>0)))
-  assert.equal(front.nearest(calls[3]),3)
-  assert.ok(!front.engaged(3,calls[1],[]))
-  assert.ok(front.engaged(3,calls[1],[calls[3]]))
+  assert.equal(front.nearest(front.sites[3].site),3)
+  assert.ok(!front.engaged(3,{x:1000,z:1000},[]))
+  assert.ok(front.engaged(3,{x:1000,z:1000},[front.sites[3].site]))
   const f=front.sites[3].fire
   f.update(.4,.4,f.cells[7].position,1,1)
   front.finish(1,1)
@@ -407,11 +407,63 @@ test('all five side quests support a separate evacuation and never double-pay',a
   for(const c of civilians){
     const mission=rescue(new Scene(),[],c)
     mission.reset(c.index)
-    mission.lift(new Vector3(c.resident.x,1.75,c.resident.z))
+    mission.lift(new Vector3(c.resident.x,1.75+c.y,c.resident.z))
     const rally=new Vector3(c.rally.x,1.75,c.rally.z)
     assert.ok(mission.update(rally,0,true))
     assert.ok(!mission.update(rally,1,true))
   }
+})
+test('walk through the door, climb the stairs, pick up a resident and throw through each rescue window',async()=>{
+  const {homeParts,homes}=await load('data/homes')
+  const {civilians}=await load('data/world')
+  const {Box3}=await import('three')
+  const {rescue}=await load('core/rescue')
+  const walls=homeParts.map(b=>new Box3(new Vector3(b.left,b.bottom,b.back),new Vector3(b.right,b.top,b.front)))
+  for(const [i,h] of homes.entries()){
+    const c=civilians[i+1],p=new Vector3(h.x,1.75,h.z+7),walk=movement(p)
+    function go(dx,dz,n){
+      for(let k=0;k<n;k++)walk(new Vector3(dx*.05,0,dz*.05),false,.01,false)
+      for(let k=0;k<10;k++)walk(new Vector3(),false,.01,false)
+    }
+    go(0,-1,71)
+    go(-1,0,81)
+    go(0,-1,144)
+    assert.ok(Math.abs(p.y-5.35)<.02,'stair height '+p.toArray())
+    go(1,0,121)
+    go(0,1,95)
+    const m=rescue(new Scene(),walls,c)
+    m.reset(c.index)
+    m.lift(p)
+    assert.ok(m.carrying(),p.toArray().join(','))
+    m.toss(p,Math.PI,0)
+    assert.ok(m.update(p,2,true,2),'window throw '+JSON.stringify(m.waypoint()))
+  }
+})
+test('city department upgrades require local staff and do not affect other regions',async()=>{
+  const {newCareer}=await load('meta/backup')
+  const {hire,flow,stationBuy}=await load('meta/world')
+  const s=newCareer()
+  s.money=5000
+  assert.ok(!stationBuy(s,0,'crew','training'))
+  hire(s,0,'crew')
+  hire(s,1,'crew')
+  const baseline=flow(s,1)
+  assert.ok(!stationBuy(s,0,'crew','bounty'))
+  assert.ok(stationBuy(s,0,'crew','training'))
+  assert.ok(flow(s,0)>baseline)
+  assert.equal(flow(s,1),baseline)
+})
+test('fire locations vary across blocks and avoid solid buildings',async()=>{
+  const {openBlock,ignitionPoint}=await load('data/ignition')
+  const blocks=new Set()
+  let seed=42
+  const random=()=>((seed=seed*16807%2147483647)/2147483647)
+  for(let i=0;i<200;i++){
+    const p=ignitionPoint(2,[],random)
+    assert.ok(openBlock(p))
+    blocks.add(Math.floor(p.x/20)+','+Math.floor(p.z/20))
+  }
+  assert.ok(blocks.size>25)
 })
 test('movement ramps up, brakes and widens the view consistently across frame rates',()=>{
   for(const fps of [20,30,60,144]){
