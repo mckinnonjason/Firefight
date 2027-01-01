@@ -1,6 +1,6 @@
 export const yard = {halfWidth: 20, halfDepth: 16, margin: .9}
 export const player = {
-  walk: 4, jog: 7, sensitivity: .002, dragGain: 3, pitchLimit: 1.49,
+  walk: 5, jog: 8.5, sensitivity: .002, dragGain: 3, pitchLimit: 1.49,
   jumpSpeed: 5.6, gravity: 18, keyboardLookSpeed: 2.1,
   spawn: [-10, 1.75, 9] as const, yaw: -.09, pitch: .12, aimPitch: -.054, maxDelta: .05
 }

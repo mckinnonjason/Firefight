@@ -26,13 +26,13 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
   const account=progress(),shop=workshop(account),truck=engine(scene)
   backupMenu(account.career)
   const air=helicopter(scene),watch=towers(scene,account)
-  const mission=rescue(scene)
   const door=entry(scene),people=cityPeople(scene),vitals=health(),line=supply(scene,truck.pos)
   input.truck=truck.pos
   const map=districtMap(),bar=toolbar()
   const ray=new T.Ray(),point=new T.Vector3(),end=new T.Vector3()
   const walls=buildings.map(r=>new T.Box3(new T.Vector3(r.left,0,r.back),new T.Vector3(r.right,r.top,r.front)))
   walls.splice(roofs.length,1,...houseWalls())
+  const mission=rescue(scene,walls)
   const floor=new T.Plane(new T.Vector3(0,1,0),0)
   const feed=new T.PerspectiveCamera(54,1,.1,220)
   let channel=1,pumping=false
@@ -105,6 +105,10 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     const atAir=air.near(pos)&&state.air>0
     if(input.hose&&!input.flying&&!input.driving&&!held&&!input.carrying)notify(line.action(pos,atTruck))
     input.hose=false
+    if(input.carrying&&input.use){
+      mission.toss(pos,camera.rotation.y,camera.rotation.x)
+      input.carrying=input.use=input.held=false
+    }
     if(input.interact){
       if(input.flying){
         if(air.pos.y>.05)notify('Land on open ground with Shift first')
@@ -124,7 +128,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
         mission.lift(pos)
         input.carrying=true
         input.slot=2
-        notify('Carry to the green + outside')
+        notify('Carry or throw to the green + outside')
       }
       else if(atBench)input.shop=true
       else if(atDesk)input.feed=true
@@ -180,14 +184,14 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     input.place=input.remove=false
     if(input.next&&free)dispatch((call+1)%calls.length)
     input.next=input.reset=false
-    if(mission.update(pos,time,!input.driving&&!input.flying)){
+    if(mission.update(pos,time,!input.driving&&!input.flying,dt)){
+      if(input.carrying)input.slot=0
       input.carrying=false
-      input.slot=0
       if(delay)delay=Math.min(delay,8)
       notify('Resident safe')
     }
     const nextCall=people.update(dt,time,delay)
-    if(delay&&!input.carrying){
+    if(delay&&!input.carrying&&!mission.airborne()){
       delay=Math.max(0,delay-dt)
       if(!delay)dispatch(nextCall)
     }
@@ -297,7 +301,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     const objective=delay?'CLEAR   /   Next call in '+Math.ceil(delay)+'s':site.name.toUpperCase()+'  ·  '+Math.round(distance(location,site))+' m\n'+burning+' ACTIVE  /  '+(free?'N · Next':'Up to $'+site.pay)
     const rescueTarget=mission.waypoint()
     const inside=fire.cells.some(c=>c.inside&&c.heat>0)
-    const rescueInfo=rescueTarget?'\n+ '+(input.carrying?'Safe zone':'Resident')+' · '+Math.round(distance(location,rescueTarget))+' m':''
+    const rescueInfo=rescueTarget?'\n+ '+(input.carrying||mission.airborne()?'Safe zone':'Resident')+' · '+Math.round(distance(location,rescueTarget))+' m':''
     write('goal',objective+rescueInfo+(inside?'\nHouse 12  /  '+(door.closed()?'Axe required':'Interior fire'):''))
     write('supply',away?'':line.hint(pos,atTruck))
     const prompt=held?'F or E  ·  Drop on clear ground':facingDoor?'2 · Axe   /   F · Chop door   /   '+door.remaining()+' hits left':atBench?'E  ·  Open workbench':atDesk?'E  ·  Camera desk':
@@ -306,7 +310,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
       [input.latched?'F  ·  Stop spray':(input.free?'Tap or toggle F':'Hold click or toggle F')+'  /  '+tier.range+' m','F  ·  Swing axe','F  ·  Pick up a crate',...pickups.map(p=>p.help)][slot]
     write('hint',input.build?blueprint:input.flying?flight:input.driving?speed+' km/h  ·  WASD drive  /  E exit  /  R return'+(state.truck===2?'  /  F pump '+(pumping?'ON':'OFF'):''):
       input.feed?'CAM 0'+channel+'  ·  1 Yard  /  2 Incident  /  3 Forest  /  4–6 Towers  /  E exit':
-      input.carrying?'Carrying resident  /  Walk to green + outside':
+      input.carrying?'Carrying resident  /  F · Throw toward green +':
       mission.reachable(pos)&&!held?'E  ·  Carry resident':atAir&&!held?'E  ·  Fly helicopter':prompt)
     if(away)write('motion','')
     document.querySelector('nav')!.hidden=away

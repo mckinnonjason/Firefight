@@ -93,6 +93,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
       return
     }
     if(input.carrying){
+      if(e.code==='KeyF')input.use=true
       keys.add(e.code)
       return
     }
@@ -197,7 +198,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     if(input.slot===1&&keys.has('KeyF'))input.use=true
     direction.set(down('KeyD')-down('KeyA'),0,down('KeyS')-Number(auto||keys.has('KeyW')))
     direction.normalize().applyAxisAngle(up,camera.rotation.y)
-    const speed=input.carrying?p.walk*.8:down('ShiftLeft')||down('ShiftRight')?p.jog:p.walk
+    const speed=(down('ShiftLeft')||down('ShiftRight')?p.jog:p.walk)*(input.carrying ? .8 : 1)
     walk(direction.multiplyScalar(speed*dt),jump||keys.has('Space'),dt,auto,input.truck,input.doorClosed)
     jump=false
     return true

@@ -16,7 +16,7 @@ Choose **Sandbox** to try free equipment, or **Career** to earn your way up from
 
 | Input | Action |
 | --- | --- |
-| WASD, Shift, Space | Move, jog, jump. Hold Space to keep jumping. Push into a wall to climb. |
+| WASD, Shift, Space | Walk at 5 m/s, run at 8.5 m/s, jump. Hold Space to keep jumping. Push into a wall to climb. |
 | Mouse, trackpad drag or arrows | Look |
 | Q | Toggle auto-walk. W or S cancels. |
 | 1–3 | Water tool, axe, gloved hands |
@@ -36,6 +36,8 @@ Choose **Sandbox** to try free equipment, or **Career** to earn your way up from
 At Cedar Row, find the orange house numbered 12. Face the front door up close, equip the axe with 2 and hold F for three swings. Switch to 1 and spray a path through the interior. The roof shields these fires from helicopter drops.
 
 Follow the green + to the resident. Press 3 then F, or use E nearby. Carry them out through the front door to the green cross on the east side of the property. You can do this before or after extinguishing the fire. If you clear the fire first, you have 45 seconds to reach the resident. The timer pauses while you carry them. The rescue earns a $300 Career bonus when the fire is out.
+
+You can also run while carrying someone at 80% speed. Press F to throw them toward the green cross. A level throw travels about 8 m. Aim up for more distance or down for less. Landing inside the ring counts as a rescue. If you miss, follow the marker and pick them up again. The rescue timer stays paused during the throw.
 
 Standing in fire costs 31 HP per second. After five seconds away from flames, health regenerates. At zero HP you respawn at the station with full health and three seconds of protection. A resident you were carrying returns to the house.
 

@@ -1,8 +1,9 @@
 import * as T from 'three'
-import {distance,rescueSite as s} from '../data/district'
+import {distance,extent,rescueSite as s} from '../data/district'
+import {player} from '../data/config'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
-export function rescue(scene:T.Scene){
+export function rescue(scene:T.Scene,walls:T.Box3[]=[]){
   const person=new T.Group(),arm=new T.Group(),aid=new T.Group()
   scene.add(person,aid)
   person.add(arm)
@@ -39,30 +40,84 @@ export function rescue(scene:T.Scene){
   aid.position.set(s.rally.x,.07,s.rally.z)
   const beacon=new T.Mesh(new T.OctahedronGeometry(.25),new T.MeshBasicMaterial({color:0xffdd4a}))
   person.add(beacon)
-  let status:'off'|'waiting'|'carrying'|'safe'='off'
+  const feet=new T.Vector3(),velocity=new T.Vector3(),next=new T.Vector3()
+  const sight=new T.Line3(),ray=new T.Ray(),hit=new T.Vector3()
+  let status:'off'|'waiting'|'carrying'|'airborne'|'safe'='off'
   function reset(call:number){
     status=call===s.index?'waiting':'off'
+    feet.set(s.resident.x,0,s.resident.z)
   }
-  function update(pos:T.Vector3,time:number,onFoot:boolean){
-    aid.visible=status==='carrying'||status==='safe'
-    if(onFoot&&status==='carrying'&&distance(pos,s.rally)<2&&pos.y<3){
-      status='safe'
-      return true
+  function toss(pos:T.Vector3,yaw:number,pitch:number){
+    if(status!=='carrying')return
+    status='airborne'
+    feet.copy(pos).y-=1.3
+    velocity.set(-10.5*Math.sin(yaw),6+4*Math.sin(pitch),-10.5*Math.cos(yaw))
+    person.rotation.y=yaw+Math.PI
+  }
+  function advance(dt:number){
+    // Short steps keep the resident from passing through the thin house walls.
+    while(dt>0&&status==='airborne'){
+      const step=Math.min(dt,1/120)
+      dt-=step
+      next.copy(feet).addScaledVector(velocity,step)
+      next.y-=player.gravity*step*step/2
+      velocity.y-=player.gravity*step
+      let floor=0
+      // Keep landings out of the inaccessible gaps behind the sofa and cabinets.
+      const furniture=next.y<4.75&&next.z>-.3&&next.z<4.35&&
+        ((next.x>37&&next.x<40)||(next.x>47.9&&next.x<51))
+      if(furniture||Math.max(Math.abs(next.x),Math.abs(next.z))>extent-.5){
+        next.x=feet.x
+        next.z=feet.z
+        velocity.x=velocity.z=0
+      }
+      for(const {min,max} of walls){
+        if(next.x<min.x-.32||next.x>max.x+.32||next.z<min.z-.32||next.z>max.z+.32)continue
+        if(feet.y>=max.y){
+          floor=Math.max(floor,max.y)
+        }else if(feet.y+1.8<=min.y+.001){
+          if(next.y+1.8>min.y){next.y=min.y-1.8;velocity.y=0}
+        }else{
+          next.x=feet.x
+          next.z=feet.z
+          velocity.x=velocity.z=0
+        }
+      }
+      feet.copy(next)
+      if(feet.y<=floor){
+        feet.y=floor
+        status=floor===0&&distance(feet,s.rally)<=2?'safe':'waiting'
+      }
     }
-    person.visible=status==='waiting'||status==='safe'
-    const place=status==='safe'?s.rally:s.resident
-    person.position.set(place.x,0,place.z)
-    person.rotation.y=Math.atan2(pos.x-place.x,pos.z-place.z)
+  }
+  function update(pos:T.Vector3,time:number,onFoot:boolean,dt=0){
+    const wasSafe=status==='safe'
+    if(status==='airborne')advance(dt)
+    if(onFoot&&status==='carrying'&&distance(pos,s.rally)<2&&pos.y<3)status='safe'
+    aid.visible=status==='carrying'||status==='airborne'||status==='safe'
+    person.visible=status==='waiting'||status==='safe'||status==='airborne'
+    if(status==='safe')feet.set(s.rally.x,0,s.rally.z)
+    person.position.copy(feet)
+    if(status==='airborne')person.rotation.x=T.MathUtils.clamp(velocity.y*.08,-.65,.65)
+    else person.rotation.set(0,Math.atan2(pos.x-feet.x,pos.z-feet.z),0)
     arm.rotation.z=.72+.45*Math.sin(time*5)
     beacon.visible=status==='waiting'
     beacon.position.y=2.29+.1*Math.cos(time*3)
     beacon.rotation.y=time*2
-    return false
+    return !wasSafe&&status==='safe'
   }
-  const reachable=(pos:T.Vector3)=>status==='waiting'&&pos.y<3&&distance(pos,s.resident)<2.4
+  function reachable(pos:T.Vector3){
+    if(status!=='waiting'||Math.abs(pos.y-1.75-feet.y)>1.3||distance(pos,feet)>=2.4)return false
+    sight.end.copy(feet).y+=1
+    sight.start.copy(pos)
+    ray.origin.copy(pos)
+    sight.delta(ray.direction).normalize()
+    return !walls.some(w=>ray.intersectBox(w,hit)&&hit.distanceToSquared(pos)<sight.distanceSq())
+  }
   function lift(pos:T.Vector3){
     if(reachable(pos))status='carrying'
   }
-  const waypoint=()=>status==='waiting'?s.resident:status==='carrying'?s.rally:undefined
-  return {reset,lift,reachable,update,waypoint,carrying:()=>status==='carrying',safe:()=>status==='safe'}
+  const airborne=()=>status==='airborne'
+  const waypoint=()=>status==='waiting'?feet:status==='carrying'||airborne()?s.rally:undefined
+  return {reset,lift,toss,airborne,reachable,update,waypoint,carrying:()=>status==='carrying',safe:()=>status==='safe'}
 }
