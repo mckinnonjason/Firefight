@@ -71,8 +71,6 @@ export function comic(renderer:T.WebGLRenderer){
         float spray=step(.76,c.b)*step(c.r,.19);
         col=mix(col,vec3(1.,c.g,.055+c.b*.65),warm*.8);
         if(spray>.5)col=vec3(.26,.93,1.);
-        float dots=sin(gl_FragCoord.x*1.44+gl_FragCoord.y*.62)*sin(gl_FragCoord.y*1.44-gl_FragCoord.x*.62);
-        col*=1.-.14*step(.53,dots)*(1.-smoothstep(.08,.45,lum));
         float protect=max(max(warm,spray),smoothstep(.24,.58,lum));
         col=mix(col,navy,outline*(1.-protect)*.89);
         gl_FragColor=vec4(col,1.);

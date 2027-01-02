@@ -6,6 +6,10 @@ Choose **Sandbox** to try free equipment, or **Career** to earn your way up from
 
 Try the [Graphic novel preview in Sandbox](https://mckinnonjason.github.io/Firefight/?style=ink&mode=sandbox). Press **V** during play to compare it with Classic at the same camera angle. You can also select a style under **Graphics and controls**. The preview adds a full-screen shader pass, so Classic may run faster on some devices.
 
+## Street art comparison
+
+[Compare three real-time 3D streets](https://mckinnonjason.github.io/Firefight/?compare=2). Switch with 1–3, drag to look, move with WASD, toggle a sample spray with F, reset with R and hide the controls with H. The scene uses the game renderer and water effect. It is a visual test with a fixed fire, free camera movement and no career or save logic.
+
 ## First five minutes
 
 1. In a new Career, click to spit at the fire in front of you. The drill pays at least $100. Walk into the center workshop bay, press **E** at the bench and buy the Squirt. It equips immediately.

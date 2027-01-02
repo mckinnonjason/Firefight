@@ -16,6 +16,11 @@ function start(){
   renderer.shadowMap.needsUpdate=true
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(g.fov,1,g.near,g.far)
+  const comparison=new URLSearchParams(location.search).get('compare')
+  if(comparison&&/^[123]$/.test(comparison)){
+    import('./preview/street').then(({preview})=>preview(renderer,camera,Number(comparison)-1))
+    return
+  }
   const move=controller(camera,canvas)
   scene.fog=new T.FogExp2('#95a8c4',.007)
   const classicFog=scene.fog,evening=new T.FogExp2('#994b89',.009)
