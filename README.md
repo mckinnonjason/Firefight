@@ -4,6 +4,8 @@
 
 Choose **Sandbox** to try free equipment, or **Career** to earn your way up from spit to a deluge cannon. Trackpad mode uses drag-to-look without locking the pointer. In either mode press Esc to pause. Open **Graphics and controls** to change look speed or reduce graphics load. Low uses a smaller render size and turns off shadows. Medium caps pixel ratio at 1 and High caps it at 1.5. Settings are remembered locally.
 
+Try the [Graphic novel preview in Sandbox](https://mckinnonjason.github.io/Firefight/?style=ink&mode=sandbox). Press **V** during play to compare it with Classic at the same camera angle. You can also select a style under **Graphics and controls**. The preview adds a full-screen shader pass, so Classic may run faster on some devices.
+
 ## First five minutes
 
 1. In a new Career, click to spit at the fire in front of you. The drill pays at least $100. Walk into the center workshop bay, press **E** at the bench and buy the Squirt. It equips immediately.

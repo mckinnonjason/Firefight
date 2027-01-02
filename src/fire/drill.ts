@@ -1,3 +1,4 @@
+import {ink} from '../core/ink'
 import * as T from 'three'
 import {drill as d} from '../data/config'
 import {fireGrid} from './spread'
@@ -7,7 +8,7 @@ import type {Stream} from '../core/posts'
 
 // Camera-facing flame sheets with a bright core and wind-blown tips.
 export function flames(scene:T.Object3D,capacity=160){
-  const uniforms={clock:{value:0}}
+  const uniforms={ink,clock:{value:0}}
   const material=new T.ShaderMaterial({
     uniforms,depthWrite:true,
     vertexShader:`
@@ -22,6 +23,7 @@ export function flames(scene:T.Object3D,capacity=160){
       }`,
     fragmentShader:`
       uniform float clock;
+      uniform bool ink;
       varying vec2 v;
       varying float seed; varying float kind;
       void main(){
@@ -34,6 +36,16 @@ export function flames(scene:T.Object3D,capacity=160){
         float a=(1.-smoothstep(.87,1.,r))*smoothstep(0.,.065,y)*(1.-smoothstep(.85,1.,y));
         vec3 color=mix(vec3(1.,.235,.045),vec3(1.,.65,.03),1.-smoothstep(.60,.74,r+y*.18));
         color=mix(color,vec3(1.,.94,.48),1.-smoothstep(.25,.39,r+y*.44));
+        if(ink){
+          float wave=sin(8.*y-t*1.45+seed);
+          float u=v.x-.38-y*(.35+.18*wave);
+          float cut=abs(u)*2.18+y*.99+.13*sin(31.*u-y*7.+t)+.056*sin(51.*u+t*1.9);
+          a=step(cut,.96)*step(.012,y);
+          color=cut>.72?vec3(1.,.055,.018):cut>.47?vec3(1.,.32,.015):vec3(1.,.81,.06);
+          if(cut<.29)color=vec3(1.,1.,.48);
+          vec2 ember=vec2((v.x-.19-.11*sin(t+seed))*2.,fract(y-t*.23)-.5);
+          if(y>.5&&length(ember)<.036){a=1.;color=vec3(1.,.75,.035);}
+        }
         if(kind>.5)color=kind<1.5?mix(vec3(1.,.64,.01),vec3(1.,1.,.8),color.g):mix(vec3(.8,.03,.13),vec3(1.,.68,.28),color.g);
         if(a<.5)discard;
         gl_FragColor=vec4(color,1.);

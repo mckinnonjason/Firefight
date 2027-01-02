@@ -1,3 +1,5 @@
+import {ink} from './ink'
+import {stationTrim,evergreen} from './illustration'
 import {timber,cleared,type Forest} from '../data/forest'
 import {district} from './district'
 import * as T from 'three'
@@ -7,6 +9,10 @@ import {woods,type Point} from '../data/district'
 export function buildYard(scene:T.Scene){
   const blocks=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),2400)
   const trees=new T.InstancedMesh(new T.ConeGeometry(1,1,8),new T.MeshStandardMaterial({flatShading:true}),woods.length*3+50)
+  const cones=trees.geometry
+  const needles=evergreen()
+  const trim=stationTrim()
+  scene.add(trim)
   for(const batch of [blocks,trees]){
     batch.count=0
     batch.receiveShadow=batch.castShadow=true
@@ -71,6 +77,8 @@ export function buildYard(scene:T.Scene){
   for(const y of [17,18,19])box(17,y,-20,1.6,.08,.08,steel)
   let key=''
   return (stands:Point[],state:Forest={})=>{
+    trim.visible=ink.value
+    trees.geometry=ink.value?needles:cones
     const size=woods.map((_,i)=>state[i]?.age?Math.max(0,1-Math.ceil(state[i].age*timber.stages/timber.grow)/timber.stages):1)
     const next=stands.map(t=>t.x+','+t.z).join('/')+'|'+size.join(',')
     if(next===key)return false

@@ -1,3 +1,4 @@
+import {ink,sunset,comic} from './core/ink'
 import {opening} from './ui/opening'
 import * as T from 'three'
 import {graphics as g,player} from './data/config'
@@ -17,11 +18,13 @@ function start(){
   const camera=new T.PerspectiveCamera(g.fov,1,g.near,g.far)
   const move=controller(camera,canvas)
   scene.fog=new T.FogExp2('#95a8c4',.007)
+  const classicFog=scene.fog,evening=new T.FogExp2('#994b89',.009)
   const sky=new T.Mesh(new T.SphereGeometry(205,32,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
     // Ignore camera translation and always draw the sky at the far plane.
-    vertexShader:'varying float h; void main(){h=normal.y;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
-    fragmentShader:'varying float h; void main(){gl_FragColor=vec4(mix(vec3(.97,.62,.48),vec3(.048,.135,.31),smoothstep(-.08,.65,h)),1.);}'
+    uniforms:{ink},
+    vertexShader:'varying vec3 ray; void main(){ray=normal;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
+    fragmentShader:sunset
   }))
   sky.frustumCulled=false
   const sun=new T.DirectionalLight('#ffdfb0',2.4)
@@ -30,13 +33,34 @@ function start(){
   Object.assign(sun.shadow.camera,{left:-35,right:35,top:35,bottom:-35,far:110})
   sun.shadow.mapSize.setScalar(g.shadowSize)
   sun.shadow.normalBias=.035
-  scene.add(sky,sun,new T.HemisphereLight('#d0ecff','#af95ae',1.65))
+  const ambient=new T.HemisphereLight('#d0ecff','#af95ae',1.65)
+  scene.add(sky,sun,ambient)
+  const paint=comic(renderer)
   const clearTrees=buildYard(scene)
   const game=training(scene,camera,move.input)
+  if(new URLSearchParams(location.search).get('mode')==='sandbox'){
+    const mode=document.querySelector<HTMLSelectElement>('#mode')!
+    mode.value='sandbox'
+    mode.addEventListener('change',()=>{
+      const url=new URL(location.href)
+      url.searchParams.delete('mode')
+      history.replaceState(history.state,'',url)
+    },{once:true})
+  }
   const film=opening(game,move.input)
   game.update(0)
   clearTrees(game.stands(),game.forest())
   const settings=preferences()
+  function appearance(){
+    ink.value=settings.style.value==='ink'
+    clearTrees(game.stands(),game.forest())
+    scene.fog=ink.value?evening:classicFog
+    sun.color.set(ink.value?'#ffb16d':'#ffdfb0')
+    ambient.color.set(ink.value?'#a9afff':'#d0ecff')
+    ambient.groundColor.set(ink.value?'#9b659f':'#af95ae')
+  }
+  appearance()
+  settings.style.onchange=()=>{appearance();resize()}
   function resize(){
     camera.aspect=innerWidth/innerHeight
     camera.updateProjectionMatrix()
@@ -45,7 +69,7 @@ function start(){
     renderer.shadowMap.needsUpdate=true
     renderer.setPixelRatio(Math.min(devicePixelRatio,quality.scale))
     renderer.setSize(innerWidth,innerHeight)
-    renderer.render(scene,camera)
+    paint(()=>renderer.render(scene,camera))
   }
   resize()
   settings.quality.onchange=resize
@@ -56,7 +80,7 @@ function start(){
     if(move.update(dt)){
       if(!move.input.cinematic)game.update(dt)
       if(clearTrees(game.stands(),game.forest()))renderer.shadowMap.needsUpdate=true
-      if(!film(Math.min(.25,(time-last)/1000),renderer,scene,camera))game.render(renderer)
+      paint(()=>{if(!film(Math.min(.25,(time-last)/1000),renderer,scene,camera))game.render(renderer)})
     }
     last=time
   })
