@@ -16,10 +16,10 @@ export function helicopter(scene:T.Scene,blocked=(x:number,z:number,r:number)=>f
     return m
   }
   const pad=new T.Group()
-  pad.position.set(helipad.x,0,helipad.z)
+  pad.position.set(helipad.x,helipad.y,helipad.z)
   scene.add(pad)
-  box(pad,0,0,0,14,.05,14,0x4c5b67)
-  const ring=new T.Mesh(new T.RingGeometry(5.5,5.85,48),new T.MeshBasicMaterial({color:0xffdc58}))
+  box(pad,0,0,0,14,.05,11,0x4c5b67)
+  const ring=new T.Mesh(new T.RingGeometry(4.7,5,48),new T.MeshBasicMaterial({color:0xffdc58}))
   ring.rotation.x=-Math.PI/2
   ring.position.y=.04
   pad.add(ring)
@@ -61,7 +61,7 @@ export function helicopter(scene:T.Scene,blocked=(x:number,z:number,r:number)=>f
   let falling=0
   const velocity=new T.Vector3(),desired=new T.Vector3()
   function park(){
-    pos.set(helipad.x,0,helipad.z)
+    pos.set(helipad.x,helipad.y,helipad.z)
     falling=cooldown=0
     velocity.set(0,0,0)
     body.rotation.y=Math.PI/2
@@ -91,6 +91,8 @@ export function helicopter(scene:T.Scene,blocked=(x:number,z:number,r:number)=>f
     }
   }
 
+  const overPad=(x:number,z:number)=>Math.hypot(x-helipad.x,z-helipad.z)<=4.7
+  const landed=()=>pos.y<=.05||overPad(pos.x,pos.z)&&pos.y<=helipad.y+.05
   function enter(camera:T.PerspectiveCamera){
     camera.rotation.set(-.54,body.rotation.y-Math.PI,0,'YXZ')
     velocity.set(0,0,0)
@@ -100,14 +102,14 @@ export function helicopter(scene:T.Scene,blocked=(x:number,z:number,r:number)=>f
     const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
     desired.set(dx*forward+dz*left,0,dz*forward-dx*left).normalize().multiplyScalar(aircraft[level].speed*rotor)
     velocity.lerp(desired,1-Math.exp(-6*dt))
-    if(pos.y<=1)velocity.set(0,0,0)
+    if(landed())velocity.set(0,0,0)
     if(desired.lengthSq()>0){
       const angle=Math.atan2(desired.x,desired.z)-body.rotation.y
       body.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-5*dt))
     }
     const x=T.MathUtils.clamp(pos.x+velocity.x*dt,6-extent,extent-6)
     const z=T.MathUtils.clamp(pos.z+velocity.z*dt,6-extent,extent-6)
-    const floor=(x:number,z:number)=>Math.max(blocked(x,z,timber.airClearance)?timber.height:0,...buildings.map(b=>x>b.left-4&&x<b.right+4&&z>b.back-4&&z<b.front+4?b.top+2:0))
+    const floor=(x:number,z:number)=>overPad(x,z)?helipad.y:Math.max(blocked(x,z,timber.airClearance)?timber.height:0,...buildings.map(b=>x>b.left-4&&x<b.right+4&&z>b.back-4&&z<b.front+4?b.top+2:0))
     if(pos.y>1 && pos.y>=floor(x,z))pos.set(x,pos.y,z)
     pos.y=T.MathUtils.clamp(pos.y+vertical*dt*fleet.climb*lift,floor(pos.x,pos.z),36)
     const follow=13+pos.y*.46
@@ -120,7 +122,7 @@ export function helicopter(scene:T.Scene,blocked=(x:number,z:number,r:number)=>f
       falling=.85
       cooldown=fleet.refill/refill
     }
-    return Math.round(pos.y)+' m  /  Space rise · Shift land · F '+(cooldown?cooldown.toFixed(1)+'s':'drop')+' · E exit on ground'
+    return Math.round(pos.y)+' m  /  Space rise · Shift land · F '+(cooldown?cooldown.toFixed(1)+'s':'drop')+' · E exit when landed'
   }
-  return {pos,park,fly,enter,update,near:(p:T.Vector3)=>body.visible&&distance(p,pos)<4.7&&p.y<3}
+  return {pos,landed,park,fly,enter,update,near:(p:T.Vector3)=>body.visible&&distance(p,pos)<4.7&&Math.abs(p.y-pos.y-1.75)<2}
 }

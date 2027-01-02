@@ -1,3 +1,4 @@
+import {stationParts,precinct} from '../data/station'
 import {homeParts,homes,isHome,houseTop} from '../data/homes'
 import {houses,woods,roads,hydrants} from '../data/district'
 
@@ -129,13 +130,26 @@ export function district(box:Box,cone:Box,sign:Sign){
     box(x+Math.sign(x)*.8,7.2,z,1.9,.25,.55,navy)
     box(x+Math.sign(x)*1.4,7.03,z,.8,.12,.4,white)
   }
-  for(const s of [-1,1])box(s*8,4,-21,9,8,10,white)
+  for(const b of stationParts)box((b.left+b.right)/2,(b.bottom+b.top)/2,(b.back+b.front)/2,b.right-b.left,b.top-b.bottom,b.front-b.back,b.color)
+  for(const x of [-8,8]){
+    box(x,-.1,-20.5,8,.2,11,'#838995')
+    box(x,5.23,-14.94,7,1.16,.18,navy)
+    sign(x<0?'ENGINE 01':'ROOF STAIRS',x,5.24,-14.8,6,.8)
+    box(x,4.44,-16,4,.1,.38,'#ffeec6')
+  }
+  sign('ROOF  >',5.8,5.65,-25.6,3.6,.7)
+  box(precinct.x,4,-10.15,10,1.4,.48,'#16325e')
+  sign('CEDAR POLICE',precinct.x,4,-9.86,8,.86)
+  box(precinct.x,.56,precinct.z,4,1.1,1,'#245499')
+  box(precinct.x,1.14,precinct.z,4.25,.14,1.2,navy)
+  box(precinct.x,1.68,precinct.z,1.7,.92,.14,'#102438')
+  box(precinct.x,1.68,precinct.z+.08,1.52,.74,.05,'#64fff5')
   box(0,3,-25.9,7,6,.25,navy)
   box(0,-.11,-21,7,.22,10,'#8094a2')
   box(0,5.7,-21,7,.5,10,navy)
   box(0,5.3,-21,3,.12,1,'#fffac9')
   box(0,5.22,-15.7,7,1.14,.6,navy)
-  sign('WORKSHOP',0,5.24,-15.37,5.35,.82)
+  sign('WORKSHOP',0,5.24,-14.85,5.35,.82)
   for(const s of [-1,1]){
     box(3.42*s,2.35,-15.74,.24,4.7,.52,navy)
     box(3.42*s,2.35,-15.45,.09,4.55,.06,'#64fff5')

@@ -9,6 +9,14 @@ export type StationKey=typeof stationKeys[number]
 const blankLevels=()=>Object.fromEntries(stationKeys.map(k=>[k,0])) as Record<StationKey,number>
 export const localFactor=(s:Career,i:number,k:StationKey)=>factor(s,k)+s.world.cities[i].levels[k]*upgrades[k].step
 export function stationBuy(s:Career,i:number,unit:Department,k:Upgrade){
+  if(i===cities.length&&unit==='police'&&upgrades[k].tab==='Police'){
+    if(!s.world.local.some(a=>a.police>0))return false
+    const key=k as StationKey,n=s.world.cedarPolice[key],cost=price(key,n)
+    if(n>=upgrades[key].max||cost>s.money)return false
+    s.world.cedarPolice[key]++
+    s.money-=cost
+    return true
+  }
   const city=s.world.cities[i]
   if(!city?.[unit]||!stationKeys.includes(k as StationKey)||upgrades[k].tab!==(unit==='crew'?'Crews':'Police'))return false
   const key=k as StationKey,n=city.levels[key],cost=price(k,n)
@@ -29,7 +37,7 @@ function readLevels(data:Record<StationKey,number>|undefined){
 
 export type Snapshot={cooled:boolean,patches:number[][]}
 export const newWorld=()=>({
-  victory:false,operation:false,launchPending:false,dividend:0,
+  cedarPolice:blankLevels(),victory:false,operation:false,launchPending:false,dividend:0,
   local:calls.map(()=>({origin:null as Point|null,clear:false,lead:false,evacuated:false,timer:0,district:0,elapsed:0,grid:null as Snapshot|null,
     crew:0,police:0,tank:0,rest:0,arrests:0})),
   cities:cities.map(c=>({levels:blankLevels(),heat:c.fire,crew:0,police:0,clock:0,secure:false}))
@@ -49,13 +57,14 @@ export function buildPost(s:Career,i:number,k:Post){
   a[k]++
   return true
 }
+export const policeFactor=(s:Career,k:StationKey)=>factor(s,k)+s.world.cedarPolice[k]*upgrades[k].step
 export function intercept(s:Career,i:number){
   const a=s.world.local[i]
   if(!a.police||a.rest>0||!a.clear||a.timer>0||s.world.victory)return 0
-  a.rest=posts.recovery/(factor(s,'intercept')*(1+(a.police-1)*posts.patrolBonus))
+  a.rest=posts.recovery/(policeFactor(s,'intercept')*(1+(a.police-1)*posts.patrolBonus))
   a.timer=attackTime(s)
   a.arrests++
-  const cash=Math.round(posts.grant*factor(s,'bounty')*a.police)
+  const cash=Math.round(posts.grant*policeFactor(s,'bounty')*a.police)
   s.money+=cash
   return cash
 }
@@ -73,7 +82,7 @@ export function hire(s:Career,i:number,unit:Unit){
   return true
 }
 export const flow=(s:Career,i:number)=>s.world.cities[i].crew*w.crewFlow*localFactor(s,i,'training')*localFactor(s,i,'mains')
-export const attackTime=(s:Career,i?:number)=>w.attackTime*(i===undefined?factor(s,'watch'):localFactor(s,i,'watch'))
+export const attackTime=(s:Career,i?:number)=>w.attackTime*(i===undefined?policeFactor(s,'watch'):localFactor(s,i,'watch'))
 export const caseTime=(s:Career,i:number)=>w.caseTime/(s.world.cities[i].police*localFactor(s,i,'intercept'))
 export const income=(s:Career)=>Math.round(s.world.cities.reduce((total,c,i)=>
   c.secure?total+cities[i].grant*w.income*(c.crew+c.police)*localFactor(s,i,'rebuild'):total,0))
@@ -141,6 +150,7 @@ export function readWorld(raw:World):World{
     return v
   }
   if(!Array.isArray(raw.cities)||raw.cities.length!==cities.length||!Array.isArray(raw.local)||raw.local.length!==calls.length)throw Error('Invalid world')
+  b.cedarPolice=readLevels(raw.cedarPolice)
   b.dividend=number(raw.dividend,w.incomePeriod)
   b.victory=flag(raw.victory)
   b.operation=flag(raw.operation)

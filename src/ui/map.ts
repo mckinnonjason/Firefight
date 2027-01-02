@@ -1,3 +1,5 @@
+import {blaze} from '../data/blaze'
+import {precinct} from '../data/station'
 import {cleared,type Forest} from '../data/forest'
 import {hydrants,extent,houses,pickups,roads,woods,bench,distance,helipad,type Point} from '../data/district'
 import {roofs} from '../data/config'
@@ -64,11 +66,11 @@ export function districtMap(){
     }
     pin()
   })
-  function update(pos:Point,yaw:number,truck:Point,call:Point|undefined,items:boolean[],large:boolean,towers:Point[],air?:Point,monitor?:Point,rescue?:Point,pulling=false,showTruck=true,showAir=true,other:Point[]=[],civilians:Point[]=[],forest:Forest={}){
+  function update(pos:Point,yaw:number,truck:Point,call:Point|undefined,items:boolean[],large:boolean,towers:Point[],air?:Point,monitor?:Point,rescue?:Point,pulling=false,showTruck=true,showAir=true,other:Point[]=[],civilians:Point[]=[],forest:Forest={},burning:{position:Point}[]=[]){
     if(large&&!open())cursor={x:pos.x,z:pos.z}
     if(!large&&waypoint&&distance(pos,waypoint)<2)waypoint=undefined
     const key=[pos.x.toFixed(2),pos.z.toFixed(2),yaw.toFixed(3),truck.x,truck.z,call?.x,call?.z,...items,large,monitor?.x,monitor?.z,cursor.x,cursor.z,waypoint?.x,waypoint?.z,air?.x,air?.z,towers.length].join('/')
-    const view=[key,...Object.keys(forest).map(i=>i+(forest[+i].heat?"fire":forest[+i].age?"down":"ok")),rescue?.x,rescue?.z,pulling,showTruck,showAir,...other.map(p=>p.x+','+p.z),...civilians.map(p=>p.x+','+p.z)].join('|')
+    const view=[key,burning.length,...Object.keys(forest).map(i=>i+(forest[+i].heat?"fire":forest[+i].age?"down":"ok")),rescue?.x,rescue?.z,pulling,showTruck,showAir,...other.map(p=>p.x+','+p.z),...civilians.map(p=>p.x+','+p.z)].join('|')
     if(view===previous)return
     previous=view
     root.classList.toggle('expanded',large)
@@ -81,6 +83,11 @@ export function districtMap(){
     const Z=(z:number)=>(z-cz)*scale+size/2
     ctx.clearRect(0,0,size,size)
     ctx.drawImage(base,X(-132),Z(-132),264*scale,264*scale)
+    if(large){
+      ctx.fillStyle='#f7533099'
+      const side=blaze.spacing*scale*.89
+      for(const {position:p} of burning)ctx.fillRect(X(p.x)-side/2,Z(p.z)-side/2,side,side)
+    }
     woods.forEach((p,i)=>{
       if(forest[i]?.age||cleared(p,towers))return
       ctx.beginPath()
@@ -136,13 +143,14 @@ export function districtMap(){
       }
     }
     if((large&&showTruck)||pulling)for(const h of hydrants)marker(h,'#55baff','W')
+    if(large)marker(precinct,'#73caff','PD','Police')
     marker(bench,'#ffda76','B','Workbench')
-    if(showAir)marker(helipad,'#ffda76','H')
+    if(showAir)marker({x:helipad.x,z:helipad.z-4},'#ffda76','H')
     if(air&&distance(air,helipad)>4)marker(air,'#ffda76','H')
     towers.forEach((t,i)=>marker(t,'#8fffd2','C'+(i+4)))
     pickups.forEach((p,i)=>{if(!items[i])marker(p,'#bc9aff',String(i+4))})
     if(monitor)marker(monitor,'#95ffa1','M')
-    if(showTruck)marker(truck,'#ffefac','T')
+    if(showTruck)marker(distance(truck,helipad)<5?{x:truck.x-1,z:truck.z+1}:truck,'#ffefac','T')
     for(const p of other)if(p!==call)marker(p,'#ff9045','!','',!large)
     if(call)marker(call,'#ff6837','!','',true)
     if(large)for(const p of civilians)marker(p,'#57ffbc','+')

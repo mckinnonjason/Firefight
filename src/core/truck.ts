@@ -1,3 +1,4 @@
+import {station} from '../data/station'
 import * as T from 'three'
 import {garage,truckLevels,distance,houses,extent} from '../data/district'
 import {roofs} from '../data/config'
@@ -67,7 +68,7 @@ export function engine(scene:T.Scene,blocked=(x:number,z:number,r:number)=>false
   park()
   const clear=(x:number,z:number,r:number)=>!blocked(x,z,r)&&Math.abs(x)<extent-r && Math.abs(z)<extent-r &&
     !houses.some(h=>Math.abs(x-h.x)<h.w/2+r && Math.abs(z-h.z)<h.d/2+r) &&
-    !roofs.some(h=>x>h.left-r&&x<h.right+r&&z<h.front+r&&z>h.back-r)
+    !roofs.some((h,i)=>!(i===0&&Math.abs(x-garage.x)+r<station.garageHalf&&z-r>station.back)&&x>h.left-r&&x<h.right+r&&z<h.front+r&&z>h.back-r)
   function exit(){
     speed=0
     for(const a of [Math.PI/2,-Math.PI/2,0,Math.PI]){
@@ -107,8 +108,10 @@ export function engine(scene:T.Scene,blocked=(x:number,z:number,r:number)=>false
     if(clear(x,z,2.86))pos.set(x,0,z)
     else speed=0
     let follow=8
+    if(dz>0&&Math.abs(pos.x-garage.x)<station.garageHalf)follow=Math.min(follow,(pos.z-station.back-1)/dz)
     while(follow>2&&!clear(pos.x-dx*follow,pos.z-dz*follow,.4))follow-=.5
-    camera.position.set(pos.x-dx*follow,5.9,pos.z-dz*follow)
+    const bayCamera=pos.z-dz*follow<station.front&&Math.abs(pos.x-garage.x)<station.garageHalf
+    camera.position.set(pos.x-dx*follow,bayCamera?station.garageView:5.9,pos.z-dz*follow)
     camera.lookAt(pos.x+dx*4,1,pos.z+dz*4)
     return Math.round(Math.abs(speed)*3.6)
   }

@@ -59,6 +59,7 @@ export function plazaScene(){
     box(x,1.14,-2.1,3.7,.18,1,dark)
     box(x,1.54,-2,.9,.58,.14,dark)
     box(x,1.54,-1.92,.77,.44,.06,'#74ede6')
+    sign(x,3.79,-2.62,4.1,side<0?'CREW DESK':'POLICE WORKBENCH')
     box(x,.1,-.1,3,.035,2,color)
   }
   const skyline=Array.from({length:20},(_,i)=>box(-38+4*i,0,-23-i%3*4,3.7,10,4,'#567794'))

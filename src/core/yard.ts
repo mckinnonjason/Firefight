@@ -54,27 +54,8 @@ export function buildYard(scene:T.Scene){
   for(let j=-18;j<=18;j+=2)box(j,.01,3,1.2,.01,.14,cream)
   // Apparatus bays
 
-  box(0,7,-20.8,25.4,2,11,red)
-  box(0,8.1,-21,26,.4,12,steel)
-  box(0,6,-21,26,.24,12,steel)
-  sign('F I R E   •   R E S C U E',0,7,-15.27,12,1.32)
-  for(const x of [-8,8]){
-    box(x,2.85,-15.78,6.9,5.7,.52,steel)
-    for(let j=0;j<10;j++)box(x,.28+j*.54,-15.46,6.32,.51,.14,red)
-    for(let j=-2;j<=2;j++){
-      box(x+j*1.2,3.5,-15.35,1.12,.95,.1,steel)
-      box(x+j*1.2,3.5,-15.29,.99,.78,.03,'#4484a2')
-    }
-    sign('0'+(2+x/8),x,1.65,-15.34,5.5,1.85)
-    for(const s of [-1,1]){
-      box(x+s*3.68,4.7,-15.45,.32,.74,.22,steel)
-      box(x+s*3.68,4.7,-15.32,.22,.55,.1,'#ffedac')
-      box(x+s*3.55,.64,-15.4,.23,1.28,.23,gold)
-      box(x+s*3.55,.94,-15.4,.24,.22,.24,steel)
-      box(x+s*3,.008,-9,.13,.012,12,gold)
-    }
-    box(x,.008,-3,6,.012,.14,gold)
-  }
+  sign('F I R E   •   R E S C U E',0,7,-14.92,12,1.32)
+  for(const x of [-11,-5])box(x,.012,-11,.11,.02,9,cream)
   box(16,7,-20,6.8,14,8,'#b55840')
   for(let j=0;j<4;j++){
     const y=3.5*j

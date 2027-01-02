@@ -85,3 +85,8 @@
 #panel .office p{max-width:540px}
 #panel .office .card{margin-top:9px}
 #panel .switch button:disabled{opacity:.65}
+#panel .world .policeDesk{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:12px 0}
+#panel .policeDesk section{position:static;transform:none;display:flex;flex-direction:column;border:1px solid #426486;background:#0c2239;padding:14px;border-radius:8px}
+#panel .policeDesk button:enabled{background:#65f7c2;color:#092739}
+#panel .policeDesk strong{margin-top:auto}
+#panel .policeDesk h3{font-size:17px}

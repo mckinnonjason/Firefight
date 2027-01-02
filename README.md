@@ -2,13 +2,13 @@
 
 [Play on GitHub Pages](https://mckinnonjason.github.io/Firefight/) · [Campaign plan](./CAMPAIGN.md) · [Development roadmap](./ROADMAP.md)
 
-Choose **Sandbox** to try free equipment, or **Career** to earn your way up from spit to a deluge cannon. Trackpad mode uses drag-to-look without locking the pointer. In either mode press Esc for the field guide. Open **Graphics and controls** to change look speed or reduce graphics load. Low uses a smaller render size and turns off shadows. Medium caps pixel ratio at 1 and High caps it at 1.5. Settings are remembered locally.
+Choose **Sandbox** to try free equipment, or **Career** to earn your way up from spit to a deluge cannon. Trackpad mode uses drag-to-look without locking the pointer. In either mode press Esc to pause. Open **Graphics and controls** to change look speed or reduce graphics load. Low uses a smaller render size and turns off shadows. Medium caps pixel ratio at 1 and High caps it at 1.5. Settings are remembered locally.
 
 ## First five minutes
 
 1. Aim at the station fire. In Career, walk forward until the dispatch distance is under 5 m. Press F to start spraying, and sweep across any neighboring flames. The first clear earns $100.
 2. Walk through the station's open center bay. Press E at the back bench. In Career press 1 to buy the Squirt, or spend less on individual upgrades. In Sandbox use 1 to cycle through all ten suppression tools at no cost. Press E to leave.
-3. Walk near the purple equipment cases and press E. They fill slots 4–6. Try placing the monitor within 16 m of a fire. It targets nearby flames automatically. Click again to retrieve it.
+3. Follow the purple numbers on M. Find the lamp south of Mill Street, the scope near the North Ridge rescue house and the monitor by the Freight Depot. Press E to collect each case. They fill slots 4–6. Try placing the monitor within 16 m of a fire. It targets nearby flames automatically. Click again to retrieve it.
 4. Choose an orange exclamation point. All five neighborhoods start on fire in Career. The HUD tracks the nearest active incident. Distant fires wait until a responder arrives or water reaches them.
 5. For a custom Sandbox incident, open M, pin an open area away from vehicles and buildings, and press I. This replaces the current call.
 
@@ -40,6 +40,14 @@ You can steer in the air and tap Space just after leaving a ledge or just before
 Choose **+ New game**, give the career a unique name, then press **Play**. The menu and pause screen let you switch careers. The original save stays under Original career. New careers open with a 20-second cinematic and an outbreak across every city, all four quadrants of Cedar and the forest. Space or click skips the film. Graphics and controls offers replay. The reduced-motion preference switches to still shots.
 
 Trees block movement and truck travel. Choose **2** and hold **F** facing a trunk to chop it in three swings. Water can stop a tree fire. Trees burn down in about 32 seconds. After 90 seconds of active play a sapling grows for another 24 seconds. A tree waits for you to step away before it becomes solid. Orange dots on the map mark burning trees.
+
+## Clearing the city
+
+New careers start with burning streets, lots and roofs. M shows burning blocks in red. Each block pays $12 before contract upgrades and stays clear after you save. Street crews work through their own neighborhoods. A small response corridor stays open around the station. Pre-update saves keep the previous call-based layout. Choose **+ New game** for a separate citywide outbreak.
+
+Aim level for the listed tool range. The stream falls toward the ground and stops on obstacles. While spraying, the distance is measured to the impact point. Keep water on burning trees until the flames are gone. Nearby burning blocks can light them again after the wet period ends.
+
+Cedar's police workbench is at **PD** on the expanded map. Save a neighborhood to unlock its patrols. Press E at the blue counter to hire them and improve warning time, recovery or grants. Every regional city has its own police workbench off J.
 
 ## The Ember Ring campaign
 
@@ -82,17 +90,17 @@ The next level costs the starting price multiplied by 1.18 raised to the current
 | Rescue bonus | +15% | $100 | Unlimited |
 | Hydrant crew power | +10% | $150 | Unlimited |
 
-Every five saved calls increase the district level. Each level adds 15% to base call pay and increases the difficulty of newly started fires. The minimap shows cash and the percentage of the five Cedar incidents currently clear. The drill is separate. Earlier containment earns a larger payout. The browser console logs active call seconds and earnings. Rescues have separate entries.
+Every five saved calls increase the district level. Each level adds 15% to base call pay and increases the difficulty of newly started fires. The minimap tracks cash and the percentage cleared across the five active incidents and 1,376 persistent fire patches in new careers. The drill is separate. Earlier containment earns a larger payout. The browser console logs active call seconds and earnings. Rescues have separate entries.
 
 Press G for goals. They pay automatically once each. Career introduces the truck, watchtowers and aircraft after one, three and five saved calls. Existing equipment remains usable. Sound effects and volume are under **Graphics and controls**.
 
 ## Vehicles and cameras
 
-At the workbench, 2 upgrades the truck, 3 recalls both vehicles, and 4 buys or upgrades the aircraft. Sandbox cycles through the available options. Enter a vehicle with E. Steer with A and D and use W and S for forward and reverse. The Pumper automatically aims at fires within 24 m when its pump is on.
+At the workbench, 2 upgrades the truck, 3 recalls both vehicles, and 4 buys or upgrades the aircraft. Sandbox cycles through the available options. The truck starts in the left garage bay facing the street. Enter a vehicle with E. Steer with A and D and use W and S for forward and reverse. The Pumper automatically aims at fires within 24 m when its pump is on.
 
 Park near a blue W on the expanded map. Press H beside the truck, walk up to the hydrant within 38 m of the truck and press H again. A firefighter stays at the hydrant and sprays visible flames within 26 m. Entering the truck stows the line.
 
-The helipad is south of the station. Hold Space to take off and Shift to descend. Look around with the mouse, trackpad drag or arrows. W and S fly forward and backward relative to your view. A and D strafe. Water falls directly below the aircraft. The cyan ring shows coverage and turns amber during cooldown. Land on open ground before pressing E to exit. The Tanker has a wider drop than the Scout.
+The helipad is on the station roof. Walk into the right bay, take the yellow steps, turn right at the landing and follow the stairs back toward the front. Walk across the roof to the helicopter. Hold Space to take off and Shift to descend. Look around with the mouse, trackpad drag or arrows. W and S fly forward and backward relative to your view. A and D strafe. Water falls directly below the aircraft. The cyan ring shows coverage and turns amber during cooldown. Land on open ground before pressing E to exit. The Tanker has a wider drop than the Scout.
 
 Enter the center bay and approach the blue screen on the right to use the camera desk. Press E, then 1 for the yard, 2 for the active call, 3 for the forest, or 4–6 for towers you built. Each tower points at its closest incident site. The district supports three towers. Each costs $300 in Career, refunded on removal.
 

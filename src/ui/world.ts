@@ -3,7 +3,7 @@ import {calls} from '../data/district'
 import {caseTime,attackTime,flow,hireCost,clues,income,required,postCost,ready,type Unit,type Post} from '../meta/world'
 import type {Career} from '../meta/backup'
 import {price} from '../meta/economy'
-import {localFactor,stationKeys,type Department} from '../meta/world'
+import {policeFactor,localFactor,stationKeys,type Department} from '../meta/world'
 import {upgrades} from '../data/career'
 
 export function worldBoard(s:Career,local=false,visit=-1,office:Department|''=''){
@@ -13,13 +13,29 @@ export function worldBoard(s:Career,local=false,visit=-1,office:Department|''=''
     return `<button data-unit="${unit}" data-city="${i}" ${full||cost>s.money?'disabled':''}>
       ${unit==='crew'?'Crew':'Police'} ${n} · ${full?'MAX':'+1 $'+cost}</button>`
   }
+  function policeDesk(i:number){
+    const cedar=i===cities.length
+    const levels=cedar?b.cedarPolice:b.cities[i].levels
+    const staff=cedar?b.local.reduce((n,c)=>n+c.police,0):b.cities[i].police
+    const cards=(['watch','intercept','bounty'] as const).map(k=>{
+      const u=upgrades[k],n=levels[k],cost=price(k,n)
+      const value=cedar?policeFactor(s,k):localFactor(s,i,k)
+      const stat=(v:number)=>k==='watch'?Math.round(w.attackTime*v)+' s':k==='bounty'?Math.round(v*100)+'%':Math.round((cedar?posts.recovery:w.caseTime/Math.max(1,staff))/v)+' s'
+      const max=n>=u.max
+      return `<section><small>LEVEL ${n}</small><h3>${k==='intercept'&&cedar?'Patrol recovery':u.name}</h3>
+        <p>${k==='watch'?'Time before another attack':k==='bounty'?'Arrest reward':cedar?'Rest after an arrest · One patrol':'Time to arrest a cell'}</p>
+        <strong>${stat(value)}${max?'':' → '+stat(value+u.step)}</strong>
+        <button data-skill="${k}" ${!staff||cost>s.money||max?'disabled':''}>${max?'Max level':!staff?'Hire a patrol first':'Train · $'+cost}</button></section>`
+    })
+    return `<div class="policeDesk">${cards.join('')}</div>`
+  }
   if(office&&visit>=0&&visit<cities.length){
     const city=b.cities[visit],staffed=city[office]>0
     const dept=office==='crew'?'Fire station':'Police station'
     return `<div class="world office"><h3>${cities[visit].name} · ${dept}</h3>
     <p>${staffed?'On duty · '+city[office]:'Open this station by hiring your first '+(office==='crew'?'crew.':'patrol.')}</p>
     <footer>${staff(visit,office)}</footer>
-    ${staffed?stationKeys.filter(k=>upgrades[k].tab===(office==='crew'?'Crews':'Police')).map(k=>{
+    ${office==='police'?policeDesk(visit):staffed?stationKeys.filter(k=>upgrades[k].tab==='Crews').map(k=>{
       const u=upgrades[k],n=city.levels[k],cost=price(k,n)
       return `<div class="card"><h3>${u.name} · Lv ${n}</h3><p>${u.help}</p>
         <button data-skill="${k}" ${cost>s.money||n>=u.max?'disabled':''}>${n>=u.max?'Max level':'+'+Math.round(u.step*100)+'% · $'+cost}</button></div>`
@@ -43,7 +59,7 @@ export function worldBoard(s:Career,local=false,visit=-1,office:Department|''=''
   if(office){
     const cost=price('crew',s.levels.crew)
     const partner=office==='crew'?`<button data-partner ${s.money<cost?'disabled':''}>Hydrant crew · Lv ${s.levels.crew} · +10% pressure · $${cost}</button>`:''
-    return `<div class="world office"><h3>Cedar · ${office==='crew'?'Fire station':'Police station'}</h3>${partner}${blocks}</div>`
+    return `<div class="world office"><h3>Cedar · ${office==='crew'?'Fire station':'Police station'}</h3>${partner}${office==='police'?policeDesk(cities.length):''}${blocks}</div>`
   }
   const rows=b.cities.map((c,i)=>{
     const town=cities[i],rate=flow(s,i)

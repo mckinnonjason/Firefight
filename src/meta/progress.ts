@@ -5,7 +5,7 @@ import {careerKey,newCareer as start,type Career} from './backup'
 export function progress(){
   const mode=document.querySelector<HTMLSelectElement>('#mode')!
   const career=start()
-  const sandbox:Career={...start(),forest:{},tier:6,air:1}
+  const sandbox:Career={...start(),blaze:[],forest:{},tier:6,air:1}
   const towers=(list:unknown):Point[]=>Array.isArray(list)?list.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&buildable(p)).slice(0,towerLimit).map(p=>({x:p.x,z:p.z})):[]
   let persistent=true,key=careerKey,slot:ReturnType<typeof openSlot>|undefined
   let recovered=false

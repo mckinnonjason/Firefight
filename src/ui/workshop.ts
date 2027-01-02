@@ -53,6 +53,7 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
     const button=(event.target as Element).closest('button')
     if(!button)return
     const d=button.dataset
+    const officeCity=input.visit<0?account.state().world.cities.length:input.visit
     if(d.part!==undefined){
       selected=Number(d.part)
       preview=Number(d.level)
@@ -71,7 +72,7 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
       input.closeShop()
       opened=false
     }else if(d.skill&&input.office){
-      if(stationBuy(account.state(),input.visit,input.office,d.skill as Upgrade)){
+      if(stationBuy(account.state(),officeCity,input.office,d.skill as Upgrade)){
         account.save();ping();draw()
       }
     }else if(d.board){
@@ -79,7 +80,7 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
       feedback=''
       draw()
     }else if(d.unit||d.finale!==undefined||d.post){
-      if(d.post&&(!input.office||input.visit!==account.state().world.cities.length||(d.post==='police')!==(input.office==='police')))return
+      if(d.post&&(!input.office||officeCity!==account.state().world.cities.length||(d.post==='police')!==(input.office==='police')))return
       if(d.unit&&(d.unit!==input.office||Number(d.city)!==input.visit))return
       const ok=d.post?buildPost(account.state(),Number(d.city),d.post==='tank'?'tank':d.post==='crew'?'crew':'police'):
         d.unit?hire(account.state(),Number(d.city),d.unit==='crew'?'crew':'police'):launch(account.state())
@@ -176,7 +177,7 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
           <section class="paths">${parts.map(branch).join('')}</section>
         </section>
         ${tab===0?ladder:''}</section>${detail(parts[selected],selected)}</section>`
-    content.innerHTML=`<header><h2>${input.command?'WORLD DISPATCH':input.office?'STATION':'Workbench'}</h2><b>${free?'SANDBOX':'$'+s.money.toLocaleString('en-US')}</b><button data-close>${input.command?'J':'E'} · Close</button></header>
+    content.innerHTML=`<header><h2>${input.command?'WORLD DISPATCH':input.office==='police'?'POLICE WORKBENCH':input.office?'STATION':'Workbench'}</h2><b>${free?'SANDBOX':'$'+s.money.toLocaleString('en-US')}</b><button data-close>${input.command?'J':'E'} · Close</button></header>
       ${world?'':`<div class="tabs">${tabs.map((t,i)=>`<button data-tab="${i}" aria-pressed="${tab===i}">${t==='Air'?'Aircraft':t==='City'?'Pay':t}</button>`).join('')}</div>`}
       ${world?worldBoard(s,local,input.visit,input.office):bench()}
       <output aria-live="polite">${feedback||note}</output>`

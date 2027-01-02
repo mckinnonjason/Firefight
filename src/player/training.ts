@@ -1,3 +1,7 @@
+import {trajectory} from '../fire/trajectory'
+import {cityFire,type StreamHit} from '../fire/city'
+import {blaze,stream} from '../data/blaze'
+import {stationParts,precinct} from '../data/station'
 import {timber} from '../data/forest'
 import {chop,grow,forestScene} from '../core/forest'
 import {ignitionPoint} from '../data/ignition'
@@ -36,7 +40,7 @@ import {fieldKit} from './field'
 import type {controller} from './controller'
 
 export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnType<typeof controller>['input']){
-  const forest=forestScene(scene)
+  const forest=forestScene(scene),districtFire=cityFire(scene),trace=trajectory()
   const fire=fireDrill(scene),spray=water(scene),gear=equipment(),kit=fieldKit(scene)
   const account=progress()
   const blocked=(x:number,z:number,r:number)=>forest.blocked(account.state().forest,account.state().towers,x,z,r)
@@ -50,7 +54,8 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
   const ray=new T.Ray(),point=new T.Vector3(),end=new T.Vector3()
   const walls=buildings.filter(b=>!isHome({x:(b.left+b.right)/2,z:(b.back+b.front)/2})).map(r=>new T.Box3(new T.Vector3(r.left,0,r.back),new T.Vector3(r.right,r.top,r.front)))
   walls.splice(roofs.length,1,...houseWalls())
-  for(const b of homeParts)walls.push(new T.Box3(new T.Vector3(b.left,b.bottom,b.back),new T.Vector3(b.right,b.top,b.front)))
+  walls.shift()
+  for(const b of [...homeParts,...stationParts])walls.push(new T.Box3(new T.Vector3(b.left,b.bottom,b.back),new T.Vector3(b.right,b.top,b.front)))
   let street:ReturnType<typeof plazaScene>|undefined
   const missions=civilians.map(c=>rescue(scene,walls,c))
   let mission=missions[0]
@@ -132,6 +137,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
   }
   function update(dt:number){
     const state=account.state(),free=account.free(),pos=camera.position
+    districtFire.load(state.blaze)
     const location=input.driving?truck.pos:input.flying?air.pos:pos
     el('hud').classList.toggle('visiting',input.visit>=0)
     if(input.visit>=0){
@@ -187,11 +193,12 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     const knowAir=free||state.completedCalls>=introductions[2].calls||state.air>0
     const active=city?.sites.filter(a=>!a.data.clear)
     const otherRescues=missions.flatMap(m=>m!==mission&&m.waypoint()?[m.waypoint()!]:[])
-    map.update(location,camera.rotation.y,truck.pos,transmit?desk:city&&closest<0?undefined:delay?calls[pending]:site,state.items,input.map,state.towers,state.air?air.pos:undefined,kit.monitor.visible?kit.monitor.position:undefined,mission.waypoint(),line.pulling(),knowTruck,knowAir,active?.map(a=>a.site),otherRescues,state.forest)
+    map.update(location,camera.rotation.y,truck.pos,transmit?desk:city&&closest<0?undefined:delay?calls[pending]:site,state.items,input.map,state.towers,state.air?air.pos:undefined,kit.monitor.visible?kit.monitor.position:undefined,mission.waypoint(),line.pulling(),knowTruck,knowAir,active?.map(a=>a.site),otherRescues,state.forest,districtFire.active())
     hud.update(state,free,input.goals&&!input.map,time)
     if(input.map){sound.mix();return}
     const near=(p:{x:number,z:number},r:number)=>pos.y<3&&distance(p,pos)<r
     const pickup=pickups.findIndex((p,i)=>!state.items[i]&&near(p,2.35))
+    const atPolice=!free&&near(precinct,precinct.reach)
     const atBench=near(bench,2.9)
     const atDesk=near(desk,1.85)
     const atTruck=truck.near(pos)
@@ -204,12 +211,12 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     }
     if(input.interact){
       if(input.flying){
-        if(air.pos.y>.05)notify('Land on open ground with Shift first')
+        if(!air.landed())notify('Land on open ground with Shift first')
         else{
           input.flying=false
           pos.copy(air.pos)
           pos.x+=3.25
-          pos.y=1.75
+          pos.y=air.pos.y+player.spawn[1]
           camera.rotation.x=-.07
         }
       }else if(input.driving){
@@ -229,6 +236,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
         sound.cue('cash')
         notify('Broadcast stopped · The Ember Ring is down · +$'+w.finalReward)
       }
+      else if(atPolice){input.office='police';input.shop=true}
       else if(atBench)input.shop=true
       else if(atDesk)input.feed=true
       else if(pickup>=0){
@@ -408,15 +416,18 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     const muzzle=gear.pose(empty?2:slot,time,spraying,Math.sin(Math.PI*swing*boost('axe')/d.swingTime),!!held,camera.aspect,state.tier,input.carrying)
     muzzle.applyQuaternion(camera.quaternion).add(pos)
     const incidents=city?city.sites.filter(a=>!a.data.clear).map(a=>a.fire):[fire]
-    if(spraying)for(const f of incidents)distanceToHit=f.target(ray,distanceToHit)
-    ray.at(distanceToHit,end)
-    const hit=spraying&&distanceToHit<tier.range
-    spray(muzzle,end,time,spraying,hit,state.tier)
     const cells=incidents.flatMap(f=>f.cells)
-    const jet=kit.spray(time,cells,walls)
+    const targets=[...cells,...districtFire.active()]
+    const path=spraying?trace(ray,muzzle,tier.range,
+      [...walls,...forest.obstacles(state.forest,state.towers),...boxes.filter(b=>b.group.visible).map(b=>b.bounds)],targets):undefined
+    if(path)end.copy(path.points[path.points.length-1])
+    const hit=!!path?.hit
+    spray(muzzle,end,time,spraying,hit,state.tier,path?.points)
+    const ground=targets.filter(c=>c.heat>0&&c.position.y<1)
+    const jet=kit.spray(time,ground,walls)
     if(splash)for(const f of incidents)f.aerial(splash,aircraft[state.air].radius*boost('bucket'))
-    const roofJet=truck.suppress(time,pumping,cells,walls,fleet.truckRange*boost('turret'))
-    const crew=line.update(time,pos,cells,walls)
+    const roofJet=truck.suppress(time,pumping,ground,walls,fleet.truckRange*boost('turret'))
+    const crew=line.update(time,pos,ground,walls)
     const impact=hit?end:null
     const simulate=(f:typeof fire,step:number,post?:Stream)=>f.update(step,time,impact,tier.power,tier.radius,jet,roofJet,crew,boost('crew')*boost('mains'),boost('monitor'),boost('pump'),boost('wet'),post)
     if(city){
@@ -447,12 +458,18 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
         checkpoint()
       }
     }else burning=simulate(fire,dt)
-    const wet=[impact,roofJet,jet,crew].filter((p):p is T.Vector3=>!!p)
-    grow(state.forest,dt,location,state.towers,cells.filter(c=>c.enabled&&c.heat>0&&!c.inside).map(c=>c.position),wet,Math.max(timber.quench,tier.radius))
-    if(splash)grow(state.forest,0,location,state.towers,[],[splash],aircraft[state.air].radius*boost('bucket'))
+    const hits:StreamHit[]=[]
+    if(impact)hits.push({point:impact,radius:tier.radius,power:tier.power})
+    if(roofJet)hits.push({point:roofJet,radius:stream.truckRadius,power:fleet.roofPower*boost('pump')})
+    if(jet)hits.push({point:jet,radius:stream.monitorRadius,power:fleet.monitorPower*boost('monitor')})
+    if(crew)hits.push({point:crew,radius:stream.crewRadius,power:e.baseCrew*boost('crew')*boost('mains')})
+    if(splash&&dt>0)hits.push({point:splash,radius:aircraft[state.air].radius*boost('bucket'),power:Math.max(blaze.heat,timber.resistance)/dt,aerial:true})
+    if(city&&districtFire.cool(state,dt,hits))checkpoint()
+    districtFire.draw(time)
+    grow(state.forest,dt,location,state.towers,cells.filter(c=>c.enabled&&c.heat>0&&!c.inside).map(c=>c.position),[],0,hits,state.blaze)
     const wild=forest.draw(state.forest,state.towers,time)
     sound.mix(dt,spraying||!!roofJet,Math.max(0,...incidents.map(f=>f.vapor())),Math.min(burning?distance(location,site):Infinity,...wild.map(t=>distance(location,t.position))))
-    const life=vitals(dt,pos,[...cells,...wild],input.driving||input.flying,boost('armor'),boost('recover'))
+    const life=vitals(dt,pos,[...targets,...wild],input.driving||input.flying,boost('armor'),boost('recover'))
     write('healthValue',life.hp+' HP')
     el('health').style.setProperty('--life',life.hp+'%')
     el('hud').classList.toggle('scorched',life.contact)
@@ -495,13 +512,13 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
       console.info('[Firefight]',{event:finished?'call':'late rescue',site:site.name,district,seconds:Math.round(time-started),earned,total:payment+bonus+rewards})
     }
     const contained=state.world.local.slice(1).filter(a=>a.clear).length
-    const clear=city?Math.round(100*contained/(calls.length-1)):burning?0:100
+    const clear=city?Math.floor(10000*(contained+state.blaze.length-districtFire.active().length)/(calls.length-1+state.blaze.length))/100:burning?0:100
     write('goal','Cedar · '+clear+'% clear')
     write('supply',away||!knowTruck?'':line.hint(pos,atTruck))
-    const prompt=held?'F or E  ·  Drop on clear ground':facingDoor?'2 · Axe   /   F · Chop door   /   '+door.remaining()+' hits left':nearTree?'2 · Axe   /   F · Chop tree   /   '+(timber.hits-(state.forest[tree.index]?.cuts||0))+' hits left':atBench?'E  ·  Open workbench':atDesk?'E  ·  Camera desk':
+    const prompt=held?'F or E  ·  Drop on clear ground':facingDoor?'2 · Axe   /   F · Chop door   /   '+door.remaining()+' hits left':nearTree?'2 · Axe   /   F · Chop tree   /   '+(timber.hits-(state.forest[tree.index]?.cuts||0))+' hits left':atPolice?'E · Police workbench':atBench?'E  ·  Open workbench':atDesk?'E  ·  Camera desk':
       pickup>=0?'E  ·  Collect '+pickups[pickup].name:atTruck&&knowTruck?'E  ·  Drive truck':target?'E  ·  Pick up crate   /   Axe to break':
       empty?'Empty  ·  Find the purple '+(slot+1)+' on your map':
-      [input.latched?'F  ·  Stop spray':burning&&distance(pos,site)<tier.range+e.nearby?
+      [input.latched?'F · Stop spray  /  '+Math.round(distance(pos,end))+' m':burning&&distance(pos,site)<tier.range+e.nearby?
         (distance(pos,site)>tier.range?'Move closer · ':'F · Spray · ')+tier.range+' m':
         '', '', '',...pickups.map(p=>p.help)][slot]
     write('hint',input.build?blueprint:input.flying?flight:input.driving?speed+' km/h  ·  WASD drive  /  E exit  /  R return'+(state.truck===2?'  /  F pump '+(pumping?'ON':'OFF'):''):
@@ -537,6 +554,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
   }
   function filmEffects(t:number){
     const state=account.state()
+    districtFire.draw(t)
     forest.draw(state.forest,state.towers,t)
     if(city){
       for(const a of city.sites)if(!a.data.clear)a.fire.update(0,t,null)

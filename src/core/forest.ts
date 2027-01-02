@@ -1,3 +1,5 @@
+import {patches} from '../data/blaze'
+import type {StreamHit} from '../fire/city'
 import {Box3,Scene,Vector3,Ray} from 'three'
 import {timber as t,cleared,fresh,type Forest} from '../data/forest'
 import {distance,woods,type Point} from '../data/district'
@@ -12,7 +14,8 @@ export function chop(f:Forest,i:number){
   if(a.age)return
   if(++a.cuts>=t.hits)f[i]={...fresh(),age:t.regrow+t.grow}
 }
-export function grow(f:Forest,dt:number,player:Point,stands:Point[],hot:Point[],water:Point[],radius:number){
+const adjacent=woods.map(p=>patches.flatMap((q,j)=>q.y<1&&Math.abs(p.x-q.x)<t.spread&&distance(p,q)<t.spread?[j]:[]))
+export function grow(f:Forest,dt:number,player:Point,stands:Point[],hot:Point[],water:Point[],radius:number,hits:StreamHit[]=[],city:number[]=[]){
   const sparks=Object.keys(f).map(Number).filter(i=>f[i].heat>=t.ember&&standing(f,i,stands)).map(i=>woods[i])
   const sources=hot.concat(sparks)
   woods.forEach((p,i)=>{
@@ -26,11 +29,16 @@ export function grow(f:Forest,dt:number,player:Point,stands:Point[],hot:Point[],
       }
       return
     }
-    if(!tree?.heat&&!tree?.wet&&!sources.some(q=>distance(p,q)<t.spread))return
+    if(!tree?.heat&&!tree?.wet&&!adjacent[i].some(j=>city[j]>0)&&!sources.some(q=>distance(p,q)<t.spread))return
     tree=f[i]??=fresh()
-    if(water.some(q=>distance(p,q)<=radius)){
-      tree.heat=0
-      tree.wet=t.wet
+    let flow=water.some(q=>distance(p,q)<=radius)?1:0
+    for(const h of hits)if(distance(p,h.point)<=h.radius&&(h.aerial||h.point.y<=t.height))flow+=h.power
+    if(flow){
+      tree.soak+=flow*dt
+      if(tree.soak>=t.resistance){
+        tree.heat=tree.soak=0
+        tree.wet=t.wet
+      }
     }else if(tree.wet)tree.wet=Math.max(0,tree.wet-dt)
     else if((tree.heat+=dt)>=t.burn)f[i]={...fresh(),age:t.regrow+t.grow}
   })
@@ -64,7 +72,7 @@ export function forestScene(scene:Scene){
       burning.push(hazards[i])
       for(let j=0;j<3;j++){
         const a=j*Math.PI*2/3
-        matrix.makeScale(4,t.flameHeight+Math.sin(time+i+j),1)
+        matrix.makeScale(4,(t.flameHeight+Math.sin(time+i+j))*Math.sqrt(1-f[i].soak/t.resistance),1)
           .setPosition(p.x+Math.cos(a)*t.flameOffset,0,p.z+Math.sin(a)*t.flameOffset)
         mesh.setMatrixAt(mesh.count++,matrix)
       }
@@ -75,5 +83,6 @@ export function forestScene(scene:Scene){
   function blocked(f:Forest,stands:Point[],x:number,z:number,r:number){
     return woods.some((p,i)=>Math.hypot(p.x-x,p.z-z)<r+t.radius&&standing(f,i,stands))
   }
-  return {draw,nearby,aim,blocked}
+  const obstacles=(f:Forest,stands:Point[])=>boxes.filter((_,i)=>standing(f,i,stands))
+  return {draw,nearby,aim,blocked,obstacles}
 }

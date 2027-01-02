@@ -63,7 +63,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     auto=jump=input.latched=input.held=input.use=input.reset=false
     if(!active()){
       if(!firstEntry)input.onPause()
-      document.querySelector<HTMLElement>('#guide')!.hidden=false
+      document.querySelector<HTMLElement>('#returnMenu')!.hidden=false
       button.querySelector('span')!.textContent='RESUME'
       document.querySelector('h1')!.textContent='PAUSED'
     }else{

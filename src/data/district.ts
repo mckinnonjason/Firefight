@@ -1,3 +1,4 @@
+import {station} from './station'
 import {homes,houseTop} from './homes'
 export const extent=66
 export const roads={x:[-29,29],z:[-32,20],width:9}
@@ -19,13 +20,13 @@ export const houses=[
   {x:-9,z:-50,w:19,d:12,h:7,color:'#9c726a'}
 ]
 export const pickups=[
-  {x:-4,z:2,name:'Lamp',help:'F · Toggle light'},
-  {x:3,z:3,name:'Scope',help:'F · Toggle zoom'},
-  {x:6,z:-6,name:'Monitor',help:'F · Deploy or retrieve'}
+  {x:-43,z:11,name:'Lamp',help:'F · Toggle light'},
+  {x:51,z:-44,name:'Scope',help:'F · Toggle zoom'},
+  {x:17,z:46,name:'Monitor',help:'F · Deploy or retrieve'}
 ]
 export const bench={x:0,z:-22}
 export const desk={x:2.6,z:-18.5}
-export const garage={x:9,z:6}
+export const garage={x:station.bay,z:-20.5}
 export const tiers=[
   {name:'Spit',price:0,range:5,power:.42,radius:1.1},
   {name:'Squirt',price:100,range:8,power:.55,radius:1.2},
@@ -55,7 +56,7 @@ export const woods=Array.from({length:180},(_,i)=>{
 export type Point={x:number,z:number}
 export const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
 
-export const helipad={x:-13,z:35}
+export const helipad={x:-4.6,z:-20.5,y:station.roof}
 export const aircraft=[
   {name:'Ground crew',price:0,speed:0,radius:0},
   {name:'Scout',price:1200,speed:20,radius:2.4},

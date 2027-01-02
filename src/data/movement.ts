@@ -1,3 +1,4 @@
+import {stationParts} from './station'
 import {isHome,homeParts} from './homes'
 import {roofs} from './config'
 import {houses} from './district'
@@ -23,10 +24,7 @@ export const wallBoxes=[
   ...buildings.filter(b=>b!==station&&b!==house&&!isHome({x:(b.left+b.right)/2,z:(b.front+b.back)/2})).map(solid),
   ...homeParts,
   // Station wings, back wall, overhead slab, workbench and camera desk.
-  {...solid(station),right:-3.3},
-  {...solid(station),left:3.3},
-  {...solid(station),front:-25.77},
-  {...solid(station),bottom:4.65},
+  ...stationParts,
   box(-2.1,2.1,-22.7,-21.35,3.1),
   box(2.5,3.5,-19.55,-17.45,2.2),
   // House 12 shell, header, furnishings, raised floor and rug.

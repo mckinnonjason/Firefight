@@ -11,7 +11,7 @@ const {progress}=await load('meta/progress')
 const {movement}=await load('player/movement')
 const {engine}=await load('core/truck')
 const {helicopter}=await load('core/aircraft')
-const {calls,tiers,buildable}=await load('data/district')
+const {calls,tiers,buildable,garage,helipad}=await load('data/district')
 
 test('wind heats the east side first and the drill stays inside its tray',()=>{
   const grid=fireGrid()
@@ -90,14 +90,14 @@ test('House 12 blocks entry until opened, then allows passage both ways at a run
   move(.425,false)
   assert.ok(pos.z>9&&pos.y===1.75)
 })
-test('workshop is enterable, the next bay is climbable, and roofs can be left',()=>{
+test('workshop is enterable, the outer wall is climbable, and roofs can be left',()=>{
   globalThis.document={querySelector:()=>({textContent:''})}
   const pos=new Vector3(0,1.75,-11),walk=movement(pos)
   const step=(z,n)=>{for(let i=0;i<n;i++)walk(new Vector3(0,0,z),false,.05,false)}
   step(-.2,80)
   assert.ok(pos.z< -20&&pos.z>=-21)
   assert.equal(pos.y,1.75)
-  pos.set(-8,1.75,-11)
+  pos.set(-12.5,1.75,-11)
   step(-.2,70)
   assert.ok(pos.y>9)
   step(.2,75)
@@ -130,12 +130,12 @@ test('sandbox upgrades, career purchases and pickups stay separate after a save'
 test('truck drives, turns, exits, and returns',()=>{
   const truck=engine(new Scene()),camera=new PerspectiveCamera()
   for(let i=0;i<20;i++)truck.drive(.05,camera,1,0,1)
-  assert.ok(truck.pos.z>16)
+  assert.ok(truck.pos.z>garage.z+10)
   truck.drive(.05,camera,1,1,1)
-  assert.ok(truck.pos.x>9)
+  assert.ok(truck.pos.x>garage.x)
   assert.equal(truck.exit().y,1.75)
   truck.park()
-  assert.equal(truck.pos.z,6)
+  assert.equal(truck.pos.z,garage.z)
 })
 test('aircraft releases a single splash per cooldown',()=>{
   const air=helicopter(new Scene()),camera=new PerspectiveCamera()
@@ -147,7 +147,7 @@ test('aircraft releases a single splash per cooldown',()=>{
   assert.equal(impacts,1)
   assert.ok(air.pos.y>10)
   air.park()
-  assert.equal(air.pos.y,0)
+  assert.equal(air.pos.y,helipad.y)
 })
 test('Cedar Row has a two-way door and an optional resident escort',async()=>{
   const {rescue}=await load('core/rescue')
@@ -637,7 +637,8 @@ test('wildfire ignites, water protects, burnouts and regrowth survive backups',a
   s.forest={}
   step(1)
   assert.ok(s.forest[0].heat)
-  step(1,[p]);step(1)
+  step(1,[p]);assert.ok(s.forest[0].heat>0)
+  step(1.5,[p]);step(1)
   assert.equal(s.forest[0].heat,0)
   step(timber.wet);step(timber.burn)
   assert.ok(s.forest[0].age>0)
@@ -667,4 +668,66 @@ test('named games isolate players, prevent stale writes and recover a damaged la
   repaired.write(repaired.data)
   assert.equal(openSlot(first).data.money,650)
   assert.equal(openSlot(second).data.money,0)
+})
+test('right bay switchback stairs lead onto the helipad without jumping',()=>{
+  globalThis.document={querySelector:()=>({textContent:''})}
+  const pos=new Vector3(5.7,1.75,-12),walk=movement(pos)
+  function go(x,z,frames){
+    for(let n=0;n<frames;n++)walk(new Vector3(x,0,z),false,.04,false)
+    for(let n=0;n<4;n++)walk(new Vector3(),false,.04,false)
+  }
+  go(0,-.2,61)
+  assert.ok(pos.z< -23.4&&pos.y>5.7,JSON.stringify(pos))
+  go(.2,0,20)
+  assert.ok(pos.x>9,JSON.stringify(pos))
+  go(0,.2,35)
+  assert.ok(pos.y>=helipad.y+1.74,JSON.stringify(pos))
+  go(-.2,0,70)
+  assert.ok(pos.distanceTo(new Vector3(helipad.x,helipad.y+1.75,helipad.z))<4.7,JSON.stringify(pos))
+})
+test('a level stream falls at its rated distance, extends with upgrades and stops at obstacles',async()=>{
+  const {Ray,Box3}=await import('three')
+  const {trajectory}=await load('fire/trajectory')
+  const trace=trajectory(),eye=new Ray(new Vector3(0,1.75,0),new Vector3(0,0,-1))
+  for(const n of [5,12,30,45,90]){
+    const {points,hit}=trace(eye,new Vector3(.15,1.4,-.4),n,[],[])
+    assert.ok(hit)
+    assert.ok(Math.abs(points.at(-1).z+n)<.05)
+    assert.ok(Math.abs(points.at(-1).y)<.01)
+    assert.ok(points[20].y>points[29].y)
+  }
+  const dying={position:new Vector3(0,0,-11),heat:.01}
+  const last=trace(eye,eye.origin,30,[],[dying]).points.at(-1)
+  assert.ok(Math.abs(last.z+11)<1)
+  const wall=new Box3(new Vector3(-2,0,-24),new Vector3(2,4,-23))
+  assert.equal(trace(eye,eye.origin,30,[wall],[]).points.at(-1).z,-23)
+})
+test('citywide fires include rooftops, pay once per block and persist across saves',async()=>{
+  const {cityFire}=await load('fire/city')
+  const {newCareer,readBackup}=await load('meta/backup')
+  const {blaze}=await load('data/blaze')
+  const s=newCareer(),fire=cityFire(new Scene())
+  fire.load(s.blaze)
+  const n=fire.active().length
+  assert.ok(n>1200)
+  const p=fire.active().find(c=>c.position.y>4).position
+  const hits=[{point:p,radius:1,power:1}]
+  assert.equal(fire.cool(s,.5,hits),0)
+  assert.equal(fire.cool(s,2,hits),1)
+  assert.equal(fire.cool(s,2,hits),0)
+  assert.equal(s.money,blaze.reward)
+  fire.load(readBackup(JSON.stringify(s)).blaze)
+  assert.equal(fire.active().length,n-1)
+})
+test('Cedar police workbench trains local patrols independently of other cities',async()=>{
+  const {newCareer}=await load('meta/backup')
+  const {stationBuy,attackTime}=await load('meta/world')
+  const s=newCareer(),i=s.world.cities.length
+  const remote=attackTime(s,0),local=attackTime(s)
+  s.money=1000
+  assert.ok(!stationBuy(s,i,'police','watch'))
+  s.world.local[1].police=1
+  assert.ok(stationBuy(s,i,'police','watch'))
+  assert.ok(attackTime(s)>local)
+  assert.equal(attackTime(s,0),remote)
 })
