@@ -12,16 +12,16 @@ import type {Career} from '../meta/backup'
 // grids consume fuel so a distant neighborhood cannot burn out unattended.
 export function fronts(scene:T.Scene,drill:ReturnType<typeof fireDrill>,state:Career){
   const local=state.world.local
-  function place(i:number){
+  function place(i:number,opening=false){
     const others=local.flatMap((a,n)=>n!==i&&a.origin?[a.origin]:[])
-    return ignitionPoint(i,others)
+    return ignitionPoint(i,others,Math.random,opening)
   }
   const sites=calls.map((base,i)=>{
     const group=new T.Group()
     scene.add(group)
     const fire=i?fireDrill(group,true):drill
     const data=local[i]
-    data.origin??=data.grid?{x:base.x,z:base.z}:place(i)
+    data.origin??=data.grid?{x:base.x,z:base.z}:place(i,!state.intro)
     const site={...base,...data.origin}
     if(!data.district)data.district=level(state)
     fire.reset(i,site,data.district)

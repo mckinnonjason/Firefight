@@ -1,10 +1,11 @@
+import {initialForest,readForest} from '../data/forest'
 import {aircraft,buildable,tiers,towerLimit,truckLevels,distance,type Point} from '../data/district'
 
 import {goals,keys,upgrades,type Upgrade} from '../data/career'
 import {newWorld,readWorld} from './world'
 // Keep the original storage slot so existing installations upgrade in place.
 export const careerKey='firehouse.career.v1'
-export const newCareer=()=>({version:2,money:0,tier:0,truck:0,air:0,towers:[] as Point[],items:[false,false,false],completedCalls:0,
+export const newCareer=()=>({version:2,intro:false,forest:initialForest(),money:0,tier:0,truck:0,air:0,towers:[] as Point[],items:[false,false,false],completedCalls:0,
   world:newWorld(),levels:Object.fromEntries(keys.map(k=>[k,0])) as Record<Upgrade,number>,rescues:0,claimed:[] as string[]})
 export type Career=ReturnType<typeof newCareer>
 
@@ -12,6 +13,8 @@ export function readBackup(json:string):Career{
   const raw=JSON.parse(json)
   const save=newCareer()
   if(raw?.version!==1&&raw?.version!==2)throw Error('Unknown save version')
+  save.forest=readForest(raw.forest)
+  save.intro=raw.intro!==false
   if(raw.version===2){
     if(raw.world!==undefined)save.world=readWorld(raw.world)
     for(const k of keys){
@@ -40,7 +43,7 @@ export function readBackup(json:string):Career{
   return save
 }
 
-export function backupMenu(career:Career){
+export function backupMenu(career:Career,commit:(data:Career)=>void){
   const file=document.querySelector<HTMLInputElement>('#saveFile')!
   const message=document.querySelector<HTMLElement>('#saveResult')!
   const restore=document.querySelector<HTMLInputElement>('#restore')!
@@ -68,8 +71,8 @@ export function backupMenu(career:Career){
   restore.onclick=()=>{
     if(!staged)return
     try{
-      localStorage.setItem(careerKey,JSON.stringify(staged))
       localStorage.setItem('firehouse.mode','career')
+      commit(staged)
       location.reload()
     }catch{message.textContent='Storage is unavailable. Check browser permissions.'}
   }

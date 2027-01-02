@@ -1,3 +1,4 @@
+import type {wallBoxes} from '../data/movement'
 import {plaza} from '../data/world'
 import {PerspectiveCamera,Vector3} from 'three'
 import {player as p} from '../data/config'
@@ -14,7 +15,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   let jump=false,auto=false,firstEntry=true
   const input={
     next:false,map:false,shop:false,feed:false,driving:false,interact:false,
-    choice:0,throttle:0,steer:0,truck:{x:9,z:6},slot:0,latched:false,held:false,
+    cinematic:false,onPause:()=>{},trunks:[] as typeof wallBoxes,choice:0,throttle:0,steer:0,truck:{x:9,z:6},slot:0,latched:false,held:false,
     use:false,reset:false,free:false,build:false,place:false,remove:false,
     flying:false,vertical:0,drop:false,ignite:false,carrying:false,
     doorClosed:false,hose:false,respawn:false,runFov:0,landingDip:0,runScale:1,
@@ -61,6 +62,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     keys.clear()
     auto=jump=input.latched=input.held=input.use=input.reset=false
     if(!active()){
+      if(!firstEntry)input.onPause()
       document.querySelector<HTMLElement>('#guide')!.hidden=false
       button.querySelector('span')!.textContent='RESUME'
       document.querySelector('h1')!.textContent='PAUSED'
@@ -89,6 +91,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   window.addEventListener('keydown',e=>{
     if(!active())return
     if(e.code==='Escape')return pause()
+    if(input.cinematic)return
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
     if(e.repeat)return
     if(input.visit>=0&&!input.shop){
@@ -165,7 +168,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   })
   window.addEventListener('keyup',e=>keys.delete(e.code))
   window.addEventListener('mousedown',e=>{
-    if(input.visit>=0)return
+    if(input.visit>=0||input.cinematic)return
     if(input.free&&!input.map&&!input.shop&&!input.feed&&e.target instanceof Element){
       if(e.target.closest('#map')){
         input.map=true
@@ -204,12 +207,13 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   })
   camera.position.set(...p.spawn)
   camera.rotation.set(p.pitch,p.yaw,0,'YXZ')
-  const look=lookInput(camera,()=>input.visit<0&&active()&&!input.map&&!input.shop&&!input.feed&&!input.driving,()=>input.free)
+  const look=lookInput(camera,()=>!input.cinematic&&input.visit<0&&active()&&!input.map&&!input.shop&&!input.feed&&!input.driving,()=>input.free)
   let walk=movement(camera.position),inVehicle=false
   const direction=new Vector3(),up=new Vector3(0,1,0)
   const down=(code:string)=>Number(keys.has(code))
   function update(dt:number){
     if(!active())return false
+    if(input.cinematic)return true
     input.runFov=input.landingDip=0
     if(inVehicle&&!input.driving&&!input.flying)walk=movement(camera.position)
     inVehicle=input.driving||input.flying
@@ -239,7 +243,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     direction.set(down('KeyD')-down('KeyA'),0,down('KeyS')-Number(auto||keys.has('KeyW')))
     direction.normalize().applyAxisAngle(up,camera.rotation.y)
     const speed=(down('ShiftLeft')||down('ShiftRight')?p.jog*input.runScale:p.walk)*(input.carrying ? motion.carryScale : 1)
-    const view=walk(direction.multiplyScalar(speed*dt),jump||keys.has('Space'),dt,auto,input.truck,input.doorClosed)
+    const view=walk(direction.multiplyScalar(speed*dt),jump||keys.has('Space'),dt,auto,input.truck,input.doorClosed,input.trunks)
     if(effects.checked){
       input.runFov=view.fov
       input.landingDip=view.dip

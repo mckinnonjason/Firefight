@@ -35,6 +35,12 @@ Choose **Sandbox** to try free equipment, or **Career** to earn your way up from
 
 You can steer in the air and tap Space just after leaving a ledge or just before landing. Turn off **Sprint FOV and landing dip** in **Graphics and controls** for a steadier view.
 
+## Careers and the opening
+
+Choose **+ New game**, give the career a unique name, then press **Play**. The menu and pause screen let you switch careers. The original save stays under Original career. New careers open with a 20-second cinematic and an outbreak across every city, all four quadrants of Cedar and the forest. Space or click skips the film. Graphics and controls offers replay. The reduced-motion preference switches to still shots.
+
+Trees block movement and truck travel. Choose **2** and hold **F** facing a trunk to chop it in three swings. Water can stop a tree fire. Trees burn down in about 32 seconds. After 90 seconds of active play a sapling grows for another 24 seconds. A tree waits for you to step away before it becomes solid. Orange dots on the map mark burning trees.
+
 ## The Ember Ring campaign
 
 Press **J** anywhere in Career. Close the panel to advance time. Visit a regional city or Cedar posts, walk with WASD to the fire or police counter and press E to hire and train that department. E closes the counter and J returns to Cedar. Cedar is the district you can explore on foot and by vehicle.
@@ -94,7 +100,9 @@ Enter the center bay and approach the blue screen on the right to use the camera
 
 New players start in Career. City payments fund equipment and vehicle upgrades at the workbench. The game remembers your mode, so switch from Sandbox to Career at the start screen if you previously played for free.
 
-Career saves money, equipment, world progress, regional staff, local posts, clues, rescues and goal awards on this browser. Active fire grids checkpoint every five seconds and on leaving the page. Earlier version 1 and 2 saves keep their existing progress and start the campaign. Sandbox keeps a separate tower layout. Player position, civilians in transit, dropped crates and vehicle positions reset on reload. There is no offline simulation or cloud sync. Use **Career save files** to export or import a JSON backup. Trackpad Mode and volume preferences stay on this browser.
+Each named career saves money, equipment, forest state, world progress, staff, local posts, clues, rescues and goal awards in this browser. Slots are local to the browser profile. Anyone sharing that profile can access them. Use separate browser profiles for privacy. Active fire grids checkpoint every five seconds and on leaving the page. Earlier version 1 and 2 saves keep their existing progress and start the campaign. Sandbox keeps a separate tower layout. Player position, civilians in transit, dropped crates and vehicle positions reset on reload. There is no offline simulation or cloud sync. Each save is validated and keeps a previous checkpoint for automatic recovery. A stale tab warns before overwriting newer data. If a warning appears, export your current progress before reloading. Clearing browser data can remove all local copies.
+
+Use **Career save files** to export or import JSON. Import replaces the selected slot after confirmation. To preserve the old career, create a new slot before importing. Where supported, **Back up to file this session** mirrors each save to a new, empty file you choose. You can choose a synced folder, wait for the latest backup time, and import the file on another computer. Reconnect after a reload by choosing a fresh file. If another app changes the file, mirroring stops to preserve the edit. Trackpad Mode and volume preferences stay on this browser.
 
 ## Development
 

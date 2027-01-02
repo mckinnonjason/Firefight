@@ -599,3 +599,72 @@ test('an arsonist approaches a different site for the next incident and flees',a
   people.update(3,13,0)
   assert.ok(range()>2)
 })
+
+test('trunks block walking until chopped and wait for the player to leave before regrowing',async()=>{
+  const {forestScene,chop,grow}=await load('core/forest')
+  const {timber}=await load('data/forest')
+  const {woods}=await load('data/district')
+  const i=woods.findIndex(t=>t.x===-38&&t.z===-40)
+  const p=woods[i],pos=new Vector3(p.x,1.75,p.z+2)
+  const forest=forestScene(new Scene()),f={}
+  globalThis.document={querySelector:()=>({textContent:''})}
+  const step=movement(pos)
+  function walk(){
+    for(let frame=0;frame<24;frame++)step(new Vector3(0,0,-.1),false,.02,false,undefined,false,forest.nearby(f,[],pos))
+  }
+  walk()
+  assert.ok(pos.z>p.z&&pos.y===1.75)
+  for(let hit=1;hit<timber.hits;hit++)chop(f,i)
+  assert.ok(forest.blocked(f,[],p.x,p.z,0))
+  chop(f,i)
+  walk()
+  assert.ok(pos.z<p.z)
+  grow(f,timber.regrow+timber.grow,p,[],[],[],1)
+  assert.ok(!forest.blocked(f,[],p.x,p.z,0))
+  grow(f,timber.regrow+timber.grow,{x:0,z:0},[],[],[],1)
+  assert.ok(forest.blocked(f,[],p.x,p.z,0))
+})
+test('wildfire ignites, water protects, burnouts and regrowth survive backups',async()=>{
+  const {grow}=await load('core/forest')
+  const {timber}=await load('data/forest')
+  const {woods}=await load('data/district')
+  const {newCareer,readBackup}=await load('meta/backup')
+  const s=newCareer()
+  assert.ok(Object.keys(s.forest).length>5)
+  assert.equal(s.intro,false)
+  assert.ok(s.world.local.every(a=>!a.clear)&&s.world.cities.every(c=>c.heat>0))
+  const p=woods[0],step=(dt,water=[])=>grow(s.forest,dt,{x:0,z:0},[],[p],water,2)
+  s.forest={}
+  step(1)
+  assert.ok(s.forest[0].heat)
+  step(1,[p]);step(1)
+  assert.equal(s.forest[0].heat,0)
+  step(timber.wet);step(timber.burn)
+  assert.ok(s.forest[0].age>0)
+  assert.deepEqual(readBackup(JSON.stringify(s)),s)
+  s.forest[0].age=-2
+  assert.throws(()=>readBackup(JSON.stringify(s)))
+})
+test('named games isolate players, prevent stale writes and recover a damaged latest save',async()=>{
+  const {createSlot,openSlot,slotKey}=await load('meta/slots')
+  const data=new Map()
+  globalThis.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}
+  const first=createSlot('A')
+  assert.throws(()=>createSlot('A'))
+  const a=openSlot(first),old=openSlot(first)
+  a.data.money=650
+  a.write(a.data)
+  assert.throws(()=>old.write(old.data))
+  const second=createSlot('B')
+  assert.equal(slotKey(),second)
+  assert.equal(openSlot(second).data.money,0)
+  a.data.money=730
+  a.write(a.data)
+  data.set(first,'{')
+  const repaired=openSlot(first)
+  assert.ok(repaired.recovered)
+  assert.equal(repaired.data.money,650)
+  repaired.write(repaired.data)
+  assert.equal(openSlot(first).data.money,650)
+  assert.equal(openSlot(second).data.money,0)
+})

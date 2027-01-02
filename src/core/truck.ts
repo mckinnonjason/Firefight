@@ -4,7 +4,7 @@ import {roofs} from '../data/config'
 import {water} from '../fire/water'
 import {fleet} from '../data/world'
 
-export function engine(scene:T.Scene){
+export function engine(scene:T.Scene,blocked=(x:number,z:number,r:number)=>false){
   const body=new T.Group()
   scene.add(body)
   const parts=new Map<number,T.MeshStandardMaterial>()
@@ -65,7 +65,7 @@ export function engine(scene:T.Scene){
     body.rotation.y=0
   }
   park()
-  const clear=(x:number,z:number,r:number)=>Math.abs(x)<extent-r && Math.abs(z)<extent-r &&
+  const clear=(x:number,z:number,r:number)=>!blocked(x,z,r)&&Math.abs(x)<extent-r && Math.abs(z)<extent-r &&
     !houses.some(h=>Math.abs(x-h.x)<h.w/2+r && Math.abs(z-h.z)<h.d/2+r) &&
     !roofs.some(h=>x>h.left-r&&x<h.right+r&&z<h.front+r&&z>h.back-r)
   function exit(){

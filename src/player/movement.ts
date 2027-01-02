@@ -15,9 +15,9 @@ export function movement(pos:Vector3){
   let vertical=0,grace=0,buffer=0,brakeSpeed=p.walk
   let fov=0,dipTime=m.dipDuration
   const feedback={fov:0,dip:0}
-  return (delta:Vector3,jump:boolean,dt:number,auto:boolean,truck?:{x:number,z:number},doorClosed=false)=>{
+  return (delta:Vector3,jump:boolean,dt:number,auto:boolean,truck?:{x:number,z:number},doorClosed=false,trees:typeof wallBoxes=[])=>{
     if(dt<=0)return feedback
-    const boxes=doorClosed?sealedBoxes:wallBoxes
+    const boxes=(doorClosed?sealedBoxes:wallBoxes).concat(trees)
     target.copy(delta).divideScalar(dt)
     const speed=target.length()
     if(speed)brakeSpeed=speed

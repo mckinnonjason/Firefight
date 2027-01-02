@@ -47,7 +47,11 @@ export const woods=Array.from({length:180},(_,i)=>{
   const a=i*2.4,r=69+i%9
   if(i<105)return {x:Math.cos(a)*r,z:Math.sin(a)*r}
   return {x:-60+((i*37)%24),z:29+((i*53)%33)}
-}).filter(t=>Math.hypot(t.x+44,t.z-39)>7&&!homes.some(h=>Math.abs(t.x-h.x)<8&&Math.abs(t.z-h.z)<8))
+}).concat([-38,37].flatMap(x=>[-57,-49,-40,-27,-22,-13,-6,8,15,27,33,43,51,59].map(z=>({x,z}))),
+  [-56,-48,-40,-20,-13,-6,0,8,16,23,38,47,54].map(x=>({x,z:-60})),
+  [-53,-40,-21,-12,17,23,36,50,57].map(x=>({x,z:61})))
+  .filter(t=>!houses.some(h=>Math.abs(h.x-t.x)<h.w/2+1&&Math.abs(h.z-t.z)<h.d/2+1))
+  .filter(t=>Math.hypot(t.x+44,t.z-39)>7&&!homes.some(h=>Math.abs(t.x-h.x)<8&&Math.abs(t.z-h.z)<8))
 export type Point={x:number,z:number}
 export const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
 

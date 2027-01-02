@@ -1,3 +1,4 @@
+import {cleared,type Forest} from '../data/forest'
 import {hydrants,extent,houses,pickups,roads,woods,bench,distance,helipad,type Point} from '../data/district'
 import {roofs} from '../data/config'
 
@@ -20,12 +21,7 @@ export function districtMap(){
     rect(0,i,264,.13,'#285367')
   }
   rect(0,0,132,132,'#255351')
-  for(const t of woods){
-    bg.beginPath()
-    bg.arc(t.x,t.z,2.4,0,Math.PI*2)
-    bg.fillStyle='#357364'
-    bg.fill()
-  }
+
   for(const x of roads.x){
     rect(x,0,roads.width,132,'#577183')
     rect(x,0,.25,132,'#acc2bb')
@@ -68,11 +64,11 @@ export function districtMap(){
     }
     pin()
   })
-  function update(pos:Point,yaw:number,truck:Point,call:Point|undefined,items:boolean[],large:boolean,towers:Point[],air?:Point,monitor?:Point,rescue?:Point,pulling=false,showTruck=true,showAir=true,other:Point[]=[],civilians:Point[]=[]){
+  function update(pos:Point,yaw:number,truck:Point,call:Point|undefined,items:boolean[],large:boolean,towers:Point[],air?:Point,monitor?:Point,rescue?:Point,pulling=false,showTruck=true,showAir=true,other:Point[]=[],civilians:Point[]=[],forest:Forest={}){
     if(large&&!open())cursor={x:pos.x,z:pos.z}
     if(!large&&waypoint&&distance(pos,waypoint)<2)waypoint=undefined
     const key=[pos.x.toFixed(2),pos.z.toFixed(2),yaw.toFixed(3),truck.x,truck.z,call?.x,call?.z,...items,large,monitor?.x,monitor?.z,cursor.x,cursor.z,waypoint?.x,waypoint?.z,air?.x,air?.z,towers.length].join('/')
-    const view=[key,rescue?.x,rescue?.z,pulling,showTruck,showAir,...other.map(p=>p.x+','+p.z),...civilians.map(p=>p.x+','+p.z)].join('|')
+    const view=[key,...Object.keys(forest).map(i=>i+(forest[+i].heat?"fire":forest[+i].age?"down":"ok")),rescue?.x,rescue?.z,pulling,showTruck,showAir,...other.map(p=>p.x+','+p.z),...civilians.map(p=>p.x+','+p.z)].join('|')
     if(view===previous)return
     previous=view
     root.classList.toggle('expanded',large)
@@ -85,6 +81,13 @@ export function districtMap(){
     const Z=(z:number)=>(z-cz)*scale+size/2
     ctx.clearRect(0,0,size,size)
     ctx.drawImage(base,X(-132),Z(-132),264*scale,264*scale)
+    woods.forEach((p,i)=>{
+      if(forest[i]?.age||cleared(p,towers))return
+      ctx.beginPath()
+      ctx.arc(X(p.x),Z(p.z),1.7*scale,0,Math.PI*2)
+      ctx.fillStyle=forest[i]?.heat?'#ff702e':'#357364'
+      ctx.fill()
+    })
     if(large){
       ctx.fillStyle='#e0fff0'
       ctx.font='bold 24px Arial'

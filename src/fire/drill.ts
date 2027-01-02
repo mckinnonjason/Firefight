@@ -6,7 +6,7 @@ import {economy} from '../data/career'
 import type {Stream} from '../core/posts'
 
 // Camera-facing flame sheets with a bright core and wind-blown tips.
-function flames(scene:T.Object3D){
+export function flames(scene:T.Object3D,capacity=160){
   const uniforms={clock:{value:0}}
   const material=new T.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,
@@ -35,7 +35,7 @@ function flames(scene:T.Object3D){
         gl_FragColor=vec4(color,a);
       }`
   })
-  const mesh=new T.InstancedMesh(new T.PlaneGeometry(),material,160)
+  const mesh=new T.InstancedMesh(new T.PlaneGeometry(),material,capacity)
   mesh.frustumCulled=false
   scene.add(mesh)
   const matrix=new T.Matrix4()

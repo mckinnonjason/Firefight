@@ -1,3 +1,4 @@
+import {opening} from './ui/opening'
 import * as T from 'three'
 import {graphics as g,player} from './data/config'
 import {buildYard} from './core/yard'
@@ -32,8 +33,9 @@ function start(){
   scene.add(sky,sun,new T.HemisphereLight('#d0ecff','#af95ae',1.65))
   const clearTrees=buildYard(scene)
   const game=training(scene,camera,move.input)
+  const film=opening(game,move.input)
   game.update(0)
-  clearTrees(game.stands())
+  clearTrees(game.stands(),game.forest())
   const settings=preferences()
   function resize(){
     camera.aspect=innerWidth/innerHeight
@@ -52,9 +54,9 @@ function start(){
   renderer.setAnimationLoop(time=>{
     const dt=Math.min(player.maxDelta,(time-last)/1000)
     if(move.update(dt)){
-      game.update(dt)
-      if(clearTrees(game.stands()))renderer.shadowMap.needsUpdate=true
-      game.render(renderer)
+      if(!move.input.cinematic)game.update(dt)
+      if(clearTrees(game.stands(),game.forest()))renderer.shadowMap.needsUpdate=true
+      if(!film(Math.min(.25,(time-last)/1000),renderer,scene,camera))game.render(renderer)
     }
     last=time
   })

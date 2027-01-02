@@ -1,8 +1,9 @@
+import {timber} from '../data/forest'
 import * as T from 'three'
 import {buildable,calls,distance,towerPrice,towerLimit,type Point} from '../data/district'
 import type {progress} from '../meta/progress'
 
-export function towers(scene:T.Scene,account:ReturnType<typeof progress>){
+export function towers(scene:T.Scene,account:ReturnType<typeof progress>,blocked=(x:number,z:number,r:number)=>false){
   const group=new T.Group()
   const concrete=0x3d5263,red=0xd0492b,cream=0xf6cb70
   const pieces:{matrix:T.Matrix4,color:T.Color}[]=[]
@@ -44,11 +45,12 @@ export function towers(scene:T.Scene,account:ReturnType<typeof progress>){
     const candidate={x:Math.round(pos.x-7*Math.sin(dir.y)),z:Math.round(pos.z-7*Math.cos(dir.y))}
     const closest=list.findIndex(t=>distance(pos,t)<5)
     const cost=account.free()?0:towerPrice
-    const valid=buildable(candidate)&&distance(candidate,truck)>5&&list.every(p=>distance(candidate,p)>6)
+    const trees=active&&blocked(candidate.x,candidate.z,timber.clearance-timber.radius)
+    const valid=!trees&&buildable(candidate)&&distance(candidate,truck)>5&&list.every(p=>distance(candidate,p)>6)
     preview.visible=active
     preview.position.set(candidate.x,5,candidate.z)
     preview.material.color.setHex(valid?0x64ffcd:0xff5337)
-    const reason=list.length>=towerLimit?'Tower limit reached':!valid?'Find open ground':data.money<cost?'Need $'+cost:''
+    const reason=list.length>=towerLimit?'Tower limit reached':trees?'Chop nearby trees first':!valid?'Find open ground':data.money<cost?'Need $'+cost:''
     if(active&&remove&&closest>=0){
       list.splice(closest,1)
       data.money+=cost

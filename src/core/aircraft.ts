@@ -1,9 +1,10 @@
+import {timber} from '../data/forest'
 import * as T from 'three'
 import {aircraft,extent,helipad,distance} from '../data/district'
 import {buildings} from '../player/movement'
 import {fleet} from '../data/world'
 
-export function helicopter(scene:T.Scene){
+export function helicopter(scene:T.Scene,blocked=(x:number,z:number,r:number)=>false){
   const body=new T.Group(),rotor=new T.Group()
   body.add(rotor)
   scene.add(body)
@@ -106,7 +107,7 @@ export function helicopter(scene:T.Scene){
     }
     const x=T.MathUtils.clamp(pos.x+velocity.x*dt,6-extent,extent-6)
     const z=T.MathUtils.clamp(pos.z+velocity.z*dt,6-extent,extent-6)
-    const floor=(x:number,z:number)=>Math.max(0,...buildings.map(b=>x>b.left-4&&x<b.right+4&&z>b.back-4&&z<b.front+4?b.top+2:0))
+    const floor=(x:number,z:number)=>Math.max(blocked(x,z,timber.airClearance)?timber.height:0,...buildings.map(b=>x>b.left-4&&x<b.right+4&&z>b.back-4&&z<b.front+4?b.top+2:0))
     if(pos.y>1 && pos.y>=floor(x,z))pos.set(x,pos.y,z)
     pos.y=T.MathUtils.clamp(pos.y+vertical*dt*fleet.climb*lift,floor(pos.x,pos.z),36)
     const follow=13+pos.y*.46

@@ -1,11 +1,12 @@
+import {timber,cleared,type Forest} from '../data/forest'
 import {district} from './district'
 import * as T from 'three'
 import {yard} from '../data/config'
-import {woods,distance,type Point} from '../data/district'
+import {woods,type Point} from '../data/district'
 
 export function buildYard(scene:T.Scene){
   const blocks=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),2400)
-  const trees=new T.InstancedMesh(new T.ConeGeometry(1,1,8),new T.MeshStandardMaterial({flatShading:true}),850)
+  const trees=new T.InstancedMesh(new T.ConeGeometry(1,1,8),new T.MeshStandardMaterial({flatShading:true}),woods.length*3+50)
   for(const batch of [blocks,trees]){
     batch.count=0
     batch.receiveShadow=batch.castShadow=true
@@ -89,13 +90,16 @@ export function buildYard(scene:T.Scene){
   box(17,17,-20,.15,6,.15,steel)
   for(const y of [17,18,19])box(17,y,-20,1.6,.08,.08,steel)
   let key=''
-  return (stands:Point[])=>{
-    const next=stands.map(t=>t.x+','+t.z).join('/')
+  return (stands:Point[],state:Forest={})=>{
+    const size=woods.map((_,i)=>state[i]?.age?Math.max(0,1-Math.ceil(state[i].age*timber.stages/timber.grow)/timber.stages):1)
+    const next=stands.map(t=>t.x+','+t.z).join('/')+'|'+size.join(',')
     if(next===key)return false
     key=next
     const below=new T.Matrix4().makeTranslation(0,-20,0)
     for(const {batch,index,matrix,p} of forest){
-      batch.setMatrixAt(index,stands.some(t=>distance(t,p)<4.6)?below:matrix)
+      const scale=size[woods.indexOf(p)]
+      batch.setMatrixAt(index,cleared(p,stands)||!scale?below:scale===1?matrix:
+        new T.Matrix4().makeScale(scale,scale,scale).setPosition(p.x,matrix.elements[13]*scale,p.z))
     }
     blocks.instanceMatrix.needsUpdate=trees.instanceMatrix.needsUpdate=true
     return true

@@ -6,11 +6,15 @@ A city is burning in every time zone. You have one station, a civilian calling f
 
 Career is a persistent game. Sandbox remains the place to experiment for free. All money is fictional. No real purchases, ads, daily deadlines, offline losses or required resets.
 
-## Planned first-launch story video
+## First-launch cinematic
 
-Play a short, skippable prologue once per profile. Open on a quiet night shift in Cedar, then cut to the Ember Ring sending a synchronized signal. Massive fireballs streak across a view of Earth and break into glowing fragments over the cities. As each district lights up, the camera follows one falling ember down to the station. The last frame matches the player's starting view. Fade in the minimap and hand over control immediately.
+Each new career opens with a skippable, captioned in-engine sequence. The Ember Ring watches a coordinated launch from a rooftop. Fireballs rain over Earth before the camera descends into the player's burning Cedar district. The opening runs once, supports reduced motion and can be replayed from Graphics and controls.
 
-Use original footage, captions for the dispatch message and a reduced-motion still sequence. Save completion on skip or finish, provide Replay in the menu, and keep returning players out of the intro. If the video fails to load, start the game.
+## Save strategy
+
+The public game uses separate named browser slots. Validate snapshots before committing, preserve the previous generation, detect stale tabs and let players keep a portable backup. Offer optional file mirroring for players using synced folders.
+
+For account-based sync, deploy an authenticated save service before enabling it in the public game. Assign each player a private account and each career a unique slot. Require ownership checks, conditional revision writes and deterministic conflict handling. Keep versioned backups, test restoration and load-test checkpoint traffic. Give players an explicit choice when local and remote histories diverge. Keep offline play and JSON export available.
 
 ## First release and acceptance criteria
 

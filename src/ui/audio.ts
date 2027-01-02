@@ -15,7 +15,7 @@ export function audio(){
   slider.oninput=volume
   slider.onchange=()=>{try{localStorage.setItem(key,slider.value)}catch{}}
   volume()
-  function noise(hz:number,loop=true){
+  function noise(hz:number,loop=true,length=cfg.pop.length){
     const c=ctx!,source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain()
     source.buffer=buffer
     source.loop=loop
@@ -24,7 +24,7 @@ export function audio(){
     gain.gain.value=0
     source.connect(filter).connect(gain).connect(master)
     source.start()
-    if(!loop)source.stop(c.currentTime+cfg.pop.length)
+    if(!loop)source.stop(c.currentTime+length)
     return gain
   }
   const play=document.querySelector('main button')!
@@ -70,5 +70,13 @@ export function audio(){
   }
   new MutationObserver(()=>{if(document.querySelector<HTMLElement>('#hud')!.hidden)mix()})
     .observe(document.querySelector('#hud')!,{attributes:true,attributeFilter:['hidden']})
-  return {mix,cue}
+  function rumble(kind:'launch'|'impact'){
+    if(!ctx||!slider.valueAsNumber)return
+    const s=cfg[kind],t=ctx.currentTime
+    const level=noise(s.hz,false,s.length).gain
+    level.setValueAtTime(0,t)
+    level.linearRampToValueAtTime(s.gain,t+cfg.fade)
+    level.exponentialRampToValueAtTime(.001,t+s.length)
+  }
+  return {mix,cue,rumble}
 }

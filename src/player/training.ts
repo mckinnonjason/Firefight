@@ -1,3 +1,5 @@
+import {timber} from '../data/forest'
+import {chop,grow,forestScene} from '../core/forest'
 import {ignitionPoint} from '../data/ignition'
 import {plazaScene} from '../core/plaza'
 import {cities,plaza} from '../data/world'
@@ -34,10 +36,13 @@ import {fieldKit} from './field'
 import type {controller} from './controller'
 
 export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnType<typeof controller>['input']){
+  const forest=forestScene(scene)
   const fire=fireDrill(scene),spray=water(scene),gear=equipment(),kit=fieldKit(scene)
-  const account=progress(),truck=engine(scene),sound=audio(),hud=careerHud()
-  backupMenu(account.career)
-  const air=helicopter(scene),watch=towers(scene,account)
+  const account=progress()
+  const blocked=(x:number,z:number,r:number)=>forest.blocked(account.state().forest,account.state().towers,x,z,r)
+  const truck=engine(scene,blocked),sound=audio(),hud=careerHud()
+  backupMenu(account.career,account.commit)
+  const air=helicopter(scene,blocked),watch=towers(scene,account,blocked)
   const shop=workshop(account,input,()=>sound.cue('buy'),truck.park,air.park)
   const door=entry(scene),people=cityPeople(scene),vitals=health(),line=supply(scene,truck.pos)
   input.truck=truck.pos
@@ -58,6 +63,8 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     lastSave=time
   }
   window.addEventListener('pagehide',checkpoint)
+  window.addEventListener('blur',checkpoint)
+  input.onPause=checkpoint
   document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint()})
   function resident(index:number){
     const b=account.state().world.local[index]
@@ -180,7 +187,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     const knowAir=free||state.completedCalls>=introductions[2].calls||state.air>0
     const active=city?.sites.filter(a=>!a.data.clear)
     const otherRescues=missions.flatMap(m=>m!==mission&&m.waypoint()?[m.waypoint()!]:[])
-    map.update(location,camera.rotation.y,truck.pos,transmit?desk:city&&closest<0?undefined:delay?calls[pending]:site,state.items,input.map,state.towers,state.air?air.pos:undefined,kit.monitor.visible?kit.monitor.position:undefined,mission.waypoint(),line.pulling(),knowTruck,knowAir,active?.map(a=>a.site),otherRescues)
+    map.update(location,camera.rotation.y,truck.pos,transmit?desk:city&&closest<0?undefined:delay?calls[pending]:site,state.items,input.map,state.towers,state.air?air.pos:undefined,kit.monitor.visible?kit.monitor.position:undefined,mission.waypoint(),line.pulling(),knowTruck,knowAir,active?.map(a=>a.site),otherRescues,state.forest)
     hud.update(state,free,input.goals&&!input.map,time)
     if(input.map){sound.mix();return}
     const near=(p:{x:number,z:number},r:number)=>pos.y<3&&distance(p,pos)<r
@@ -338,6 +345,9 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     for(const wall of walls){
       if(ray.intersectBox(wall,point))distanceToHit=Math.min(distanceToHit,pos.distanceTo(point))
     }
+    input.trunks=forest.nearby(state.forest,state.towers,pos)
+    const tree=forest.aim(state.forest,state.towers,ray,distanceToHit)
+    distanceToHit=tree.limit
     const facingDoor=door.closed()&&!!ray.intersectBox(door.solid,point)&&point.distanceTo(pos)<=d.reach&&point.distanceTo(pos)<=distanceToHit+.01
     let target:typeof held
     for(const b of boxes){
@@ -345,6 +355,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
       const dist=point.distanceTo(pos)
       if(dist<distanceToHit){distanceToHit=dist;target=b}
     }
+    const nearTree=!target&&tree.index>=0&&tree.limit<=d.reach
     if(distanceToHit>d.reach)target=undefined
     if(input.use&&input.slot===2&&!held&&!input.carrying&&mission.reachable(pos)){
       mission.lift(pos)
@@ -364,6 +375,11 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
           notify('Entry clear  /  Watch for flames inside')
         }
       }else if(target)target.group.visible=false
+      else if(nearTree){
+        chop(state.forest,tree.index)
+        input.trunks=forest.nearby(state.forest,state.towers,pos)
+        checkpoint()
+      }
     }
     swing=Math.max(0,swing-dt)
     if(input.use && slot===2 && !away&&!input.carrying){
@@ -431,8 +447,12 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
         checkpoint()
       }
     }else burning=simulate(fire,dt)
-    sound.mix(dt,spraying||!!roofJet,Math.max(0,...incidents.map(f=>f.vapor())),burning?distance(location,site):Infinity)
-    const life=vitals(dt,pos,cells,input.driving||input.flying,boost('armor'),boost('recover'))
+    const wet=[impact,roofJet,jet,crew].filter((p):p is T.Vector3=>!!p)
+    grow(state.forest,dt,location,state.towers,cells.filter(c=>c.enabled&&c.heat>0&&!c.inside).map(c=>c.position),wet,Math.max(timber.quench,tier.radius))
+    if(splash)grow(state.forest,0,location,state.towers,[],[splash],aircraft[state.air].radius*boost('bucket'))
+    const wild=forest.draw(state.forest,state.towers,time)
+    sound.mix(dt,spraying||!!roofJet,Math.max(0,...incidents.map(f=>f.vapor())),Math.min(burning?distance(location,site):Infinity,...wild.map(t=>distance(location,t.position))))
+    const life=vitals(dt,pos,[...cells,...wild],input.driving||input.flying,boost('armor'),boost('recover'))
     write('healthValue',life.hp+' HP')
     el('health').style.setProperty('--life',life.hp+'%')
     el('hud').classList.toggle('scorched',life.contact)
@@ -478,7 +498,7 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     const clear=city?Math.round(100*contained/(calls.length-1)):burning?0:100
     write('goal','Cedar · '+clear+'% clear')
     write('supply',away||!knowTruck?'':line.hint(pos,atTruck))
-    const prompt=held?'F or E  ·  Drop on clear ground':facingDoor?'2 · Axe   /   F · Chop door   /   '+door.remaining()+' hits left':atBench?'E  ·  Open workbench':atDesk?'E  ·  Camera desk':
+    const prompt=held?'F or E  ·  Drop on clear ground':facingDoor?'2 · Axe   /   F · Chop door   /   '+door.remaining()+' hits left':nearTree?'2 · Axe   /   F · Chop tree   /   '+(timber.hits-(state.forest[tree.index]?.cuts||0))+' hits left':atBench?'E  ·  Open workbench':atDesk?'E  ·  Camera desk':
       pickup>=0?'E  ·  Collect '+pickups[pickup].name:atTruck&&knowTruck?'E  ·  Drive truck':target?'E  ·  Pick up crate   /   Axe to break':
       empty?'Empty  ·  Find the purple '+(slot+1)+' on your map':
       [input.latched?'F  ·  Stop spray':burning&&distance(pos,site)<tier.range+e.nearby?
@@ -515,5 +535,12 @@ export function training(scene:T.Scene,camera:T.PerspectiveCamera,input:ReturnTy
     camera.position.y=eye
     if(!input.driving&&!input.flying&&!input.feed&&!input.map&&!input.shop&&!input.build)gear.render(renderer)
   }
-  return {update,render,stands:()=>account.state().towers}
+  function filmEffects(t:number){
+    const state=account.state()
+    forest.draw(state.forest,state.towers,t)
+    if(city){
+      for(const a of city.sites)if(!a.data.clear)a.fire.update(0,t,null)
+    }else fire.update(0,t,null)
+  }
+  return {update,render,account,sound,filmEffects,forest:()=>account.state().forest,stands:()=>account.state().towers}
 }

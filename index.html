@@ -22,6 +22,7 @@
 <header><svg viewBox="0 0 48 54" width="40" aria-hidden="true"><path fill="#ff602d" d="M22 1C30 18 3 19 6 37Q8 49 22 52C9 39 27 37 26 24Q43 42 27 52Q51 45 41 19L37 26Q36 10 22 1"/></svg> FIREHOUSE</header>
 <details id="backup">
 <summary>Career save files</summary>
+<input type="button" value="Back up to file this session" id="linkFile" hidden>
 <input type="button" value="Export JSON" id="export">
 <label for="saveFile">Import JSON</label>
 <input type="file" accept=".json,application/json" id="saveFile" hidden>
@@ -32,10 +33,12 @@
 <div class="label">STATION 01</div>
 <h1>CEDAR<br>DISTRICT</h1>
 <select id="mode" aria-label="Game mode"><option value="career">Career · Paid upgrades</option><option value="sandbox">Sandbox · Free equipment</option></select>
+<div id="careers"><select id="profiles" aria-label="Current career"></select><input id="newGame" type="button" value="+ New game"></div>
 <button><span>PLAY</span><b>❯❯</b></button>
 <label><input type="checkbox" id="trackpad"> Trackpad mode · Drag to look</label>
 <details id="preferences">
 <summary>Graphics and controls</summary>
+<label><input type="checkbox" id="replay"> Replay opening on Play</label>
 <label>Graphics <select id="quality"><option value="0">Low</option><option value="1">Medium</option><option value="2" selected>High</option></select></label>
 <label>Look speed <input type="range" id="sensitivity" min="40" max="220" step="10" value="100"><output id="gain">100%</output></label>
 <label><input id="motionEffects" type="checkbox" checked> Sprint FOV and landing dip</label>
@@ -49,7 +52,7 @@
 <h3>On foot</h3>
 WASD move · Q auto-walk · Arrows look · Push into walls to climb. Press E to interact with purple kits, crates, vehicles, the workbench or the camera desk.
 <h3>Equipment</h3>
-1–6 switch tools · F or click to use · R restart nearby fire. G shows Career goals. At the center bay, E opens the workbench. Click a card button or press its number. Use ← → to switch tabs.
+2 and F chop trees. 1–6 switch tools · F or click to use · R restart nearby fire. G shows Career goals. At the center bay, E opens the workbench. Click a card button or press its number. Use ← → to switch tabs.
 <h3>World dispatch</h3>
 J opens the Career campaign. Save the five orange sites around Cedar. Send crews to other cities and police to arrest the Ember Ring. Close the panel to resume work.
 <h3>Map &amp; building</h3>
@@ -62,5 +65,13 @@ At house 12, equip 2 and use F to break the door. Press E near the resident. Car
 </article>
 <footer><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span><svg width="18" height="24" viewBox="0 0 18 24"><rect x="1" y="1" width="16" height="22" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="M9 5v5"/></svg> Look</span><span><kbd>SHIFT</kbd> Jog</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>M</kbd> Map</span><span><kbd>ESC</kbd> Pause</span></footer>
 </main>
+<dialog id="newCareer"><form>
+<h2>New game</h2>
+Your other careers will stay on this device.
+<label>Career name <input id="careerName" required maxlength="32" autocomplete="off" placeholder="Station 02"></label>
+<button type="submit">Create career</button><button type="button">Cancel</button>
+</form></dialog>
+<div id="opening" hidden><canvas width="1440" height="810"></canvas><div id="storyCaption"></div><aside>SPACE / CLICK TO SKIP</aside></div>
+<div id="saveWarning" hidden role="alert"></div>
 <script type="module" src="/src/main.ts"></script>
 </body></html>
