@@ -6,6 +6,10 @@ Choose **Sandbox** to try free equipment, or **Career** to earn your way up from
 
 Try the [Graphic novel preview in Sandbox](https://mckinnonjason.github.io/Firefight/?style=ink&mode=sandbox). Press **V** during play to compare it with Classic at the same camera angle. You can also select a style under **Graphics and controls**. The preview adds a full-screen shader pass, so Classic may run faster on some devices.
 
+## High Country
+
+[Try High Country in Sandbox](https://mckinnonjason.github.io/Firefight/?style=country&mode=sandbox) or choose High Country in Graphics and controls for your career. V cycles through Classic, High Country and Graphic novel. The timber gables, mountain backdrop, autumn trees and character models are visual changes to Cedar. Your progress and equipment carry over.
+
 ## Street art comparison
 
 [Compare three real-time 3D streets](https://mckinnonjason.github.io/Firefight/?compare=2). Switch with 1–3, drag to look, move with WASD, toggle a sample spray with F, reset with R and hide the controls with H. The scene uses the game renderer and water effect. It is a visual test with a fixed fire, free camera movement and no career or save logic.

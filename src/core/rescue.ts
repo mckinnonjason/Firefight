@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {outfit} from './outfit'
 import {distance,extent} from '../data/district'
 import {civilians} from '../data/world'
 import {player} from '../data/config'
@@ -30,6 +31,7 @@ export function rescue(scene:T.Scene,walls:T.Box3[]=[],s=civilians[0]){
   block(arm,shirt,0,.15,0,.16,.4,.19)
   block(arm,skin,0,.43,0,.145,.29,.17)
   block(person,0xffc948,0,1.27,.15,.48,.09,.1)
+  const wave=outfit(person,false,shirt,true)
   const green=new T.MeshBasicMaterial({color:0x55ffbb,side:T.DoubleSide})
   const ring=new T.Mesh(new T.RingGeometry(1.7,2,40),green)
   ring.rotation.x=-Math.PI/2
@@ -102,6 +104,7 @@ export function rescue(scene:T.Scene,walls:T.Box3[]=[],s=civilians[0]){
     if(status==='airborne')person.rotation.x=T.MathUtils.clamp(velocity.y*.08,-.65,.65)
     else person.rotation.set(0,Math.atan2(pos.x-feet.x,pos.z-feet.z),0)
     arm.rotation.z=.72+.45*Math.sin(time*5)
+    wave(time)
     beacon.visible=status==='waiting'
     beacon.position.y=2.29+.1*Math.cos(time*3)
     beacon.rotation.y=time*2

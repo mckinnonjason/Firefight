@@ -1,3 +1,4 @@
+import {country} from '../core/country'
 import {ink} from '../core/ink'
 import * as T from 'three'
 import {drill as d} from '../data/config'
@@ -8,7 +9,7 @@ import type {Stream} from '../core/posts'
 
 // Camera-facing flame sheets with a bright core and wind-blown tips.
 export function flames(scene:T.Object3D,capacity=160){
-  const uniforms={ink,clock:{value:0}}
+  const uniforms={ink,country,clock:{value:0}}
   const material=new T.ShaderMaterial({
     uniforms,depthWrite:true,
     vertexShader:`
@@ -23,7 +24,7 @@ export function flames(scene:T.Object3D,capacity=160){
       }`,
     fragmentShader:`
       uniform float clock;
-      uniform bool ink;
+      uniform bool ink,country;
       varying vec2 v;
       varying float seed; varying float kind;
       void main(){
@@ -36,6 +37,12 @@ export function flames(scene:T.Object3D,capacity=160){
         float a=(1.-smoothstep(.87,1.,r))*smoothstep(0.,.065,y)*(1.-smoothstep(.85,1.,y));
         vec3 color=mix(vec3(1.,.235,.045),vec3(1.,.65,.03),1.-smoothstep(.60,.74,r+y*.18));
         color=mix(color,vec3(1.,.94,.48),1.-smoothstep(.25,.39,r+y*.44));
+        if(country){
+          float u=v.x-.48+.12*y*sin(5.*y-t);
+          float edge=abs(u)*2.2+y*.94+.135*sin(22.*u+seed+t*.8);
+          a=step(edge,.99)*step(.01,y);
+          color=edge>.74?vec3(1.,.25,.036):edge>.49?vec3(1.,.47,.084):edge>.27?vec3(1.,.71,.095):vec3(1.,.97,.62);
+        }
         if(ink){
           float wave=sin(8.*y-t*1.45+seed);
           float u=v.x-.38-y*(.35+.18*wave);

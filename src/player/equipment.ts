@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {country} from '../core/country'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 export function equipment(){
@@ -126,12 +127,18 @@ export function equipment(){
   part(pail,new T.CylinderGeometry(.203,.203,.018,20),0x61d3ff,0,.16,0)
   glove(pail,.19,0,.05,.28)
   const trim=tube(hose,metal,-.13,.088,.044)
+  const brass=new T.Group()
+  hose.add(brass)
+  for(let j=0;j<6;j++)tube(brass,j%2?gold:dark,-.018+j*.034,.094,.032)
+  tube(brass,gold,-.245,.109,.092)
+  tube(brass,dark,-.299,.11,.02)
   const muzzle=new T.Vector3()
   function pose(slot:number,time:number,spray:boolean,swing:number,aspect:number,tier=6,rescue=false){
     eye.aspect=aspect
     eye.updateProjectionMatrix()
     tools.forEach((g,i)=>g.visible=i===slot)
     hose.visible=slot===0&&tier>=4
+    brass.visible=country.value
     hose.scale.setScalar(.82+(tier-4)*.073)
     trim.material=materials.get([gold,dark,metal,lime,red,gold][tier-4]??metal)!
     squirt.visible=slot===0&&(tier===1||tier===2)

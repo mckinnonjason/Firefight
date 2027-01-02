@@ -13,6 +13,23 @@ const {engine}=await load('core/truck')
 const {helicopter}=await load('core/aircraft')
 const {calls,tiers,buildable,garage,helipad}=await load('data/district')
 
+test('High Country hides cut trees and restores the same crowns after regrowth',async()=>{
+  const {alpineYard}=await load('core/country')
+  const {woods}=await load('data/district')
+  const yard=alpineYard(new Scene()),size=woods.map(()=>1)
+  const crowns=yard.group.children.find(o=>o.geometry.type==='DodecahedronGeometry')
+  yard.rebuild(size,[])
+  const before=crowns.count
+  assert.ok(before>0)
+  size[0]=0
+  yard.rebuild(size,[])
+  assert.ok(crowns.count<before)
+  size[0]=1
+  yard.rebuild(size,[])
+  assert.equal(crowns.count,before)
+  assert.ok(yard.group.children.every(m=>m.count<=m.instanceMatrix.count))
+})
+
 test('wind heats the east side first and the drill stays inside its tray',()=>{
   const grid=fireGrid()
   grid.advance(4,null,0,0)

@@ -1,3 +1,4 @@
+import {country,alpineYard} from './country'
 import {ink} from './ink'
 import {stationTrim,evergreen} from './illustration'
 import {timber,cleared,type Forest} from '../data/forest'
@@ -38,7 +39,7 @@ export function buildYard(scene:T.Scene){
     const map=new T.CanvasTexture(canvas)
     map.colorSpace=T.SRGBColorSpace
     const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true}))
-    mesh.position.set(x,y,z)
+    mesh.position.set(x,y,text.startsWith("F I R E")?-14.74:z)
     scene.add(mesh)
   }
   const steel='#273952',red='#de3426',gold='#ffbc32',cream='#ebd6af'
@@ -76,16 +77,22 @@ export function buildYard(scene:T.Scene){
   box(17,17,-20,.15,6,.15,steel)
   for(const y of [17,18,19])box(17,y,-20,1.6,.08,.08,steel)
   let key=''
+  let alpine:ReturnType<typeof alpineYard>|undefined
   return (stands:Point[],state:Forest={})=>{
+    if(country.value&&!alpine)alpine=alpineYard(scene)
+    if(alpine)alpine.group.visible=country.value
+    trees.visible=!country.value
     trim.visible=ink.value
     trees.geometry=ink.value?needles:cones
     const size=woods.map((_,i)=>state[i]?.age?Math.max(0,1-Math.ceil(state[i].age*timber.stages/timber.grow)/timber.stages):1)
     const next=stands.map(t=>t.x+','+t.z).join('/')+'|'+size.join(',')
-    if(next===key)return false
-    key=next
+    const version=country.value+'|'+next
+    if(version===key)return false
+    key=version
+    if(country.value)alpine!.rebuild(size,stands)
     const below=new T.Matrix4().makeTranslation(0,-20,0)
     for(const {batch,index,matrix,p} of forest){
-      const scale=size[woods.indexOf(p)]
+      const scale=country.value?0:size[woods.indexOf(p)]
       batch.setMatrixAt(index,cleared(p,stands)||!scale?below:scale===1?matrix:
         new T.Matrix4().makeScale(scale,scale,scale).setPosition(p.x,matrix.elements[13]*scale,p.z))
     }

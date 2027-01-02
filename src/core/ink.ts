@@ -5,7 +5,7 @@ export const ink={value:false}
 
 export const sunset=`
   varying vec3 ray;
-  uniform bool ink;
+  uniform bool ink,country;
   float hash(float n){return fract(sin(n*78.233)*43758.5453);}
   float noise(float x){
     float i=floor(x);
@@ -14,6 +14,14 @@ export const sunset=`
   void main(){
     vec3 d=normalize(ray);
     float h=d.y;
+    if(country){
+      vec3 sky=mix(vec3(1.,.914,.72),vec3(.125,.55,.905),smoothstep(.025,.75,h));
+      float sun=length(d-normalize(vec3(.31,.4,-1.)));
+      sky+=vec3(.22,.08,.02)*.12/(sun+.07);
+      if(sun<.064)sky=vec3(1.,.99,.82);
+      gl_FragColor=vec4(sky,1.);
+      return;
+    }
     if(!ink){
       gl_FragColor=vec4(mix(vec3(.97,.62,.48),vec3(.048,.135,.31),smoothstep(-.08,.65,h)),1.);
       return;

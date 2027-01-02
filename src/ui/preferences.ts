@@ -9,13 +9,13 @@ export function preferences(){
   const base=player.sensitivity
   try{
     const data=JSON.parse(localStorage.getItem('firehouse.preferences')||'{}')
-    if(data.style==='ink')style.value='ink'
+    if(data.style==='ink'||data.style==='country')style.value=data.style
     if(Number.isInteger(data.quality)&&qualityLevels[data.quality])quality.selectedIndex=data.quality
     if(Number.isFinite(data.gain))slider.value=String(data.gain)
     if(typeof data.motionEffects==='boolean')effects.checked=data.motionEffects
   }catch{}
   const preview=new URLSearchParams(location.search).get('style')
-  if(preview==='ink'||preview==='classic')style.value=preview
+  if(preview==='ink'||preview==='classic'||preview==='country')style.value=preview
   function adjust(){
     player.sensitivity=base*slider.valueAsNumber/100
     gain.value=slider.value+'%'
@@ -38,7 +38,7 @@ export function preferences(){
   })
   window.addEventListener('keydown',event=>{
     if(event.code!=='KeyV'||event.repeat||event.ctrlKey||event.altKey||event.metaKey||!document.querySelector('main')!.hidden)return
-    style.value=style.value==='ink'?'classic':'ink'
+    style.selectedIndex=(style.selectedIndex+1)%style.options.length
     style.dispatchEvent(new Event('change'))
   })
   return {style,quality,level:()=>qualityLevels[quality.selectedIndex]}

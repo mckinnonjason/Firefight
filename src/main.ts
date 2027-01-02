@@ -1,3 +1,4 @@
+import {country} from './core/country'
 import {ink,sunset,comic} from './core/ink'
 import {opening} from './ui/opening'
 import * as T from 'three'
@@ -27,7 +28,7 @@ function start(){
   const sky=new T.Mesh(new T.SphereGeometry(205,32,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
     // Ignore camera translation and always draw the sky at the far plane.
-    uniforms:{ink},
+    uniforms:{ink,country},
     vertexShader:'varying vec3 ray; void main(){ray=normal;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
     fragmentShader:sunset
   }))
@@ -58,11 +59,15 @@ function start(){
   const settings=preferences()
   function appearance(){
     ink.value=settings.style.value==='ink'
+    country.value=settings.style.value==='country'
+    scene.traverse(o=>{
+      if(o.userData.country!==undefined)o.visible=country.value===o.userData.country
+    })
     clearTrees(game.stands(),game.forest())
-    scene.fog=ink.value?evening:classicFog
-    sun.color.set(ink.value?'#ffb16d':'#ffdfb0')
-    ambient.color.set(ink.value?'#a9afff':'#d0ecff')
-    ambient.groundColor.set(ink.value?'#9b659f':'#af95ae')
+    scene.fog=country.value?new T.FogExp2('#ffdfb8',.009):ink.value?evening:classicFog
+    sun.color.set(country.value?'#ffefca':ink.value?'#ffb16d':'#ffdfb0')
+    ambient.color.set(country.value?'#fff2ec':ink.value?'#a9afff':'#d0ecff')
+    ambient.groundColor.set(country.value?'#ddc6bf':ink.value?'#9b659f':'#af95ae')
   }
   appearance()
   settings.style.onchange=()=>{appearance();resize()}

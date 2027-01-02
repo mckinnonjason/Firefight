@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {outfit} from './outfit'
 import {calls} from '../data/district'
 
 export function pedestrian(scene:T.Scene,crew=false,jacket=0x592e60){
@@ -22,7 +23,11 @@ export function pedestrian(scene:T.Scene,crew=false,jacket=0x592e60){
     return piece(.15*s,.38,0,.23,.76,.29,0x1e2b3e)
   })
   if(crew)piece(0,1.02,.57,.24,.24,.75,0x324355)
-  return {body,step:(t:number)=>legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*Math.sin(t*10)*.48)}
+  const walk=outfit(body,crew,coat)
+  return {body,step:(t:number)=>{
+    walk(t)
+    legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*Math.sin(t*10)*.48)
+  }}
 }
 
 // Each suspect patrols one call site. The selected one approaches the fuel,
