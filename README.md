@@ -6,8 +6,8 @@ Choose **Sandbox** to try free equipment, or **Career** to earn your way up from
 
 ## First five minutes
 
-1. In a new Career, click to spit at the fire in front of you. The drill pays at least $100. Press **U** and buy the Squirt. It equips immediately.
-2. Follow the arrow to clear Station Lane. Finish the block for a $60 bonus. Press **U** on foot to shop, **G** to see finds and badges. The truck opens at 12 patches, helpers at 48, towers at 85, cities and police at 150, aircraft and advanced upgrades at 360. In Sandbox press E at the station bench and use 1 to cycle through all ten free tools.
+1. In a new Career, click to spit at the fire in front of you. The drill pays at least $100. Walk into the center workshop bay, press **E** at the bench and buy the Squirt. It equips immediately.
+2. Follow the arrow to clear Station Lane. Finish the block for a $60 bonus. Return to the workbench at any city fire station to shop. Regional fire counters offer an equipment workbench alongside local hiring. The truck opens at 12 patches, helpers at 48, towers at 85, cities and police at 150, aircraft and advanced upgrades at 360. In Sandbox press E at the station bench and use 1 to cycle through all ten free tools.
 3. Follow the purple numbers on M. Find the lamp south of Mill Street, the scope near the North Ridge rescue house and the monitor by the Freight Depot. Press E to collect each case. They fill slots 4–6. Try placing the monitor within 16 m of a fire. It targets nearby flames automatically. Click again to retrieve it.
 4. Choose an orange exclamation point. All five neighborhoods start on fire in Career. The HUD tracks the nearest active incident. Distant fires wait until a responder arrives or water reaches them.
 5. For a custom Sandbox incident, open M, pin an open area away from vehicles and buildings, and press I. This replaces the current call.
@@ -25,7 +25,6 @@ Choose **Sandbox** to try free equipment, or **Career** to earn your way up from
 | F | Use the equipped item, toggle the Pumper roof monitor or drop water from a helicopter |
 | H | Take a supply line at the truck, connect at a hydrant or disconnect at either end |
 | E | Pick up, drop, enter, leave or interact |
-| G | Show or hide Career goals and rewards |
 | J | Open or close World Dispatch in Career |
 | M | Toggle map. Click to pin or use arrows and Enter. Shift moves faster. C clears the pin. |
 | N, I | In Sandbox, skip to next incident or ignite the map pin while the map is open |
@@ -92,7 +91,7 @@ The next level costs the starting price multiplied by 1.18 raised to the current
 
 Every five saved calls increase the district level. Each level adds 15% to base call pay and increases the difficulty of newly started fires. The minimap tracks cash and the percentage cleared across the 1,376 persistent patches in new careers. The drill is separate. Earlier containment earns a larger payout. The browser console logs active call seconds and earnings. Rescues have separate entries.
 
-Press G for goals. They pay automatically once each. Career introduces the truck, watchtowers and aircraft after one, three and five saved calls. Existing equipment remains usable. Sound effects and volume are under **Graphics and controls**.
+Goals pay automatically once each. Career introduces the truck, watchtowers and aircraft after one, three and five saved calls. Existing equipment remains usable. Sound effects and volume are under **Graphics and controls**.
 
 ## Vehicles and cameras
 
@@ -108,7 +107,7 @@ Enter the center bay and approach the blue screen on the right to use the camera
 
 New players start in Career. City payments fund equipment and vehicle upgrades at the workbench. The game remembers your mode, so switch from Sandbox to Career at the start screen if you previously played for free.
 
-Each named career saves money, equipment, forest state, world progress, staff, local posts, clues, rescues and goal awards in this browser. Slots are local to the browser profile. Anyone sharing that profile can access them. Use separate browser profiles for privacy. Active fire grids checkpoint every five seconds and on leaving the page. Earlier version 1 and 2 saves keep their existing progress and start the campaign. Sandbox keeps a separate tower layout. Player position, civilians in transit, dropped crates and vehicle positions reset on reload. There is no offline simulation or cloud sync. Each save is validated and keeps a previous checkpoint for automatic recovery. A stale tab warns before overwriting newer data. If a warning appears, export your current progress before reloading. Clearing browser data can remove all local copies.
+Each named career saves money, equipment, forest state, world progress, staff, local posts, clues, rescues and goal awards in this browser. Slots are local to the browser profile. Anyone sharing that profile can access them. Use separate browser profiles for privacy. Active fire grids checkpoint every five seconds and on leaving the page. Earlier version 1 and 2 saves keep their existing progress and start the campaign. Sandbox keeps a separate tower layout. Player position, civilians in transit, and vehicle positions reset on reload. There is no offline simulation or cloud sync. Each save is validated and keeps a previous checkpoint for automatic recovery. A stale tab warns before overwriting newer data. If a warning appears, export your current progress before reloading. Clearing browser data can remove all local copies.
 
 Use **Career save files** to export or import JSON. Import replaces the selected slot after confirmation. To preserve the old career, create a new slot before importing. Where supported, **Back up to file this session** mirrors each save to a new, empty file you choose. You can choose a synced folder, wait for the latest backup time, and import the file on another computer. Reconnect after a reload by choosing a fresh file. If another app changes the file, mirroring stops to preserve the edit. Trackpad Mode and volume preferences stay on this browser.
 

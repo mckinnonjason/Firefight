@@ -2,9 +2,9 @@ import {houses,extent} from './district'
 import {roofs} from './config'
 import {precinct} from './station'
 
-export const blaze={spacing:3.5,margin:2,heat:1.65,reward:12,width:3.15,height:3.65,reach:1.05,
+export const blaze={spacing:3.5,margin:2,heat:1.65,reward:12,width:3.85,height:3.65,reach:1.05,
   towerFlow:.12,crewFlow:.13,vertical:4.4,stationMargin:1.5,spawnLane:3,precision:1000}
-export const stream={monitorRadius:1,truckRadius:1.7,crewRadius:1.5,segments:32,fallStart:.52,overshoot:1.52,crest:.56,velocity:24,core:.055,tip:.028,
+export const stream={monitorRadius:1,truckRadius:1.7,crewRadius:1.5,segments:32,fallStart:.52,overshoot:1.52,crest:.76,convergence:6,splash:1.32,velocity:24,core:.055,tip:.028,
   flameRadius:.86,flameHeight:3.6}
 export const patches=(()=>{
   const points:{x:number,y:number,z:number}[]=[]

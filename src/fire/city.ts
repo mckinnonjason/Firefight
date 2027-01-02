@@ -1,5 +1,5 @@
 import {blockOf,blocks,fun,terrain} from '../data/fun'
-import {Scene,Vector3,InstancedMesh,PlaneGeometry,MeshBasicMaterial,Color,IcosahedronGeometry,Matrix4} from 'three'
+import {Scene,Vector3,InstancedMesh,MeshBasicMaterial,IcosahedronGeometry} from 'three'
 import {blaze as b,patches} from '../data/blaze'
 import {calls,distance} from '../data/district'
 import {flames} from './drill'
@@ -9,20 +9,17 @@ import {factor} from '../meta/economy'
 export type StreamHit={point:Vector3,radius:number,power:number,aerial?:boolean}
 export function cityFire(scene:Scene){
   const {mesh,matrix,uniforms}=flames(scene,patches.length*2)
-  const ground=new InstancedMesh(new PlaneGeometry(1,1),new MeshBasicMaterial({transparent:true,opacity:.56,depthWrite:false}),patches.length)
   const steam=new InstancedMesh(new IcosahedronGeometry(1,0),new MeshBasicMaterial({transparent:true,opacity:.4,color:0xe5faff,depthWrite:false}),256)
-  mesh.count=ground.count=steam.count=0
-  ground.frustumCulled=steam.frustumCulled=false
-  ground.renderOrder=-1
-  scene.add(ground,steam)
-  const color=new Color(),scale=new Matrix4()
+  mesh.count=steam.count=0
+  steam.frustumCulled=false
+  scene.add(steam)
   let now=0,run=false,visible=true
   const wet=new Map<number,number>(),done=new Set<number>()
   const events:{index:number,position:Vector3,cash:number,block:string,area:string}[]=[]
   const tiles=patches.map(({x,y,z},i)=>{
     const position=new Vector3(x,y,z)
     const district=calls.slice(1).reduce((best,c,j)=>distance(c,position)<distance(calls[best],position)?j+1:best,1)
-    return {position,i,district,heat:1}
+    return {position,i,district,heat:1,flameRadius:b.spacing/2}
   })
   let source:number[]=[]
   let active:typeof tiles=[]
@@ -39,7 +36,7 @@ export function cityFire(scene:Scene){
   }
   function draw(time:number){
     now=uniforms.clock.value=time
-    mesh.count=ground.count=steam.count=0
+    mesh.count=steam.count=0
     if(!visible||!source.length)return
     for(const c of tiles){
       const {x,y,z}=c.position,age=time-(wet.get(c.i)??-Infinity)
@@ -50,23 +47,16 @@ export function cityFire(scene:Scene){
         steam.setMatrixAt(steam.count++,matrix)
       }
       const flame=source[c.i]>0,special=run&&terrain[c.i].gold
-      const glow=flame?1+.09*Math.sin(time*7+c.i):1
-      const side=b.spacing*.97
-      matrix.makeRotationX(-Math.PI/2).multiply(scale.makeScale(side,side,1)).setPosition(x,y+.013,z)
-      color.setHex(flame?special?0xffdd46:0xc44817:age<fun.wet?0x152433:done.has(blockOf[c.i])?0x59ca99:0x629ba6)
-      ground.setMatrixAt(ground.count,matrix)
-      ground.setColorAt(ground.count++,color.multiplyScalar(glow))
       if(!flame)continue
       const size=Math.sqrt(c.heat)
       for(const side of [-1,1]){
-        matrix.makeScale(b.width*size,(b.height+Math.sin(c.i+side))*size,1).setPosition(x+side*.48,y,z+side*.42)
+        matrix.makeScale(b.width*size,(b.height+Math.sin(c.i*13+side))*size,1).setPosition(x+side*.66+Math.sin(c.i*13)*.28,y,z+side*.51+Math.cos(c.i*19)*.28)
         matrix.elements[4]=age<.2?.85:0
         matrix.elements[3]=special?1:run&&terrain[c.i].hot?2:0
         mesh.setMatrixAt(mesh.count++,matrix)
       }
     }
-    mesh.instanceMatrix.needsUpdate=steam.instanceMatrix.needsUpdate=ground.instanceMatrix.needsUpdate=true
-    if(ground.instanceColor)ground.instanceColor.needsUpdate=true
+    mesh.instanceMatrix.needsUpdate=steam.instanceMatrix.needsUpdate=true
   }
   function cool(s:Career,dt:number,hits:StreamHit[]){
     if(!visible||!dt||!active.length)return 0

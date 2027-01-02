@@ -1,4 +1,4 @@
-import {patches,blaze} from '../data/blaze'
+import {blaze} from '../data/blaze'
 import {precinct} from '../data/station'
 import {cleared,type Forest} from '../data/forest'
 import {hydrants,extent,houses,pickups,roads,woods,bench,distance,helipad,type Point} from '../data/district'
@@ -85,14 +85,15 @@ export function districtMap(){
     ctx.drawImage(base,X(-132),Z(-132),264*scale,264*scale)
     if(large||simple){
       ctx.fillStyle=simple?'#ef71395c':'#bf4d39db'
-      const side=blaze.spacing*scale*.89
-      if(burning.length&&large){
-        const activeColor=ctx.fillStyle
-        ctx.fillStyle='#4affacAA'
-        for(const p of patches)ctx.fillRect(X(p.x)-side/2,Z(p.z)-side/2,side,side)
-        ctx.fillStyle=activeColor
+      const radius=blaze.spacing*scale*.72
+      ctx.beginPath()
+      for(const {position:p} of burning){
+        const x=X(p.x),z=Z(p.z)
+        if(x<-radius||z<-radius||x>canvas.width+radius||z>canvas.height+radius)continue
+        ctx.moveTo(x+radius,z)
+        ctx.arc(x,z,radius,0,Math.PI*2)
       }
-      for(const {position:p} of burning)ctx.fillRect(X(p.x)-side/2,Z(p.z)-side/2,side,side)
+      ctx.fill()
     }
     woods.forEach((p,i)=>{
       if(forest[i]?.age||cleared(p,towers))return

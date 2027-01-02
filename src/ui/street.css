@@ -1,6 +1,7 @@
 #street,#bearing,.celebrate,.payFly{position:absolute;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
 #street{top:3%;padding:10px 20px;background:#07192de6;border-radius:10px;min-width:235px;font:17px Arial;color:white}
 #street small{display:block;color:#9dfbda;font:bold 13px Arial;margin-top:5px;white-space:pre}
+#street small[hidden]{display:none}
 #street progress{width:100%;display:block;accent-color:#64ffd2;height:10px;margin:6px 0}
 #bearing{top:19%;font-size:32px;color:#65f7c2;text-shadow:0 2px 4px #000}
 #saving{background:linear-gradient(90deg,#66efc3 var(--saved),#53687e var(--saved)) left bottom/100% 3px no-repeat;padding:4px 0 7px}

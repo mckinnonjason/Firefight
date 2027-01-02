@@ -45,8 +45,7 @@ export function buildYard(scene:T.Scene){
     if(p)forest.push({p,batch,index:batch.count-1,matrix:obj.matrix.clone()})
   }
   district(scenery,(x,y,z,w,h,d,c)=>scenery(x,y,z,w,h,d,c,trees),sign)
-  for(let x=-X;x<X;x+=4)for(let z=-Z;z<Z;z+=4)
-    box(x+2,-.1,z+2,3.98,.2,3.98,(x+z)%12?'#858998':'#888d9c')
+  box(0,-.1,0,X*2,.2,Z*2,'#858998')
   for(const s of [-1,1]){
     box(s*18,.01,0,.16,.01,30,gold)
   }

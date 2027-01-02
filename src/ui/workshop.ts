@@ -70,6 +70,11 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
     const d=button.dataset
     const officeCity=input.visit<0?account.state().world.cities.length:input.visit
     const s=account.state()
+    if(d.workbench!==undefined&&input.office==='crew'&&input.visit>=0){
+      input.office=''
+      change(0)
+      return
+    }
     if(d.advanced!==undefined){advanced=!advanced;change(0);return}
     if(s.run&&(d.hire!==undefined||d.quick!==undefined)){
       if(d.hire!==undefined){
@@ -196,7 +201,7 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
     const note=world?'Simulation paused':tabs[tab]==='Air'&&!s.air?'Buy a helicopter in Vehicles to use these upgrades':tabs[tab]==='Truck'&&s.truck<2?'Roof upgrades require the Pumper':'Select a level to preview it   ·   ← → Switch tabs'
     content.classList.toggle('bench',!world)
     if(!world&&s.run&&!advanced){
-      content.innerHTML=`<header><h2>Shop</h2><b>$${s.money.toLocaleString('en-US')}</b><button data-close>U · Close</button></header>${quickShop(s,cleared())}`
+      content.innerHTML=`<header><h2>Shop</h2><b>$${s.money.toLocaleString('en-US')}</b><button data-close>E · Close</button></header>${quickShop(s,cleared())}`
       return
     }
     const group=tabs[tab]
@@ -211,6 +216,7 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
         ${tab===0?ladder:''}</section>${detail(parts[selected],selected)}</section>`
     content.innerHTML=`<header><h2>${input.command?'WORLD DISPATCH':input.office==='police'?'POLICE WORKBENCH':input.office?'STATION':'Workbench'}</h2><b>${free?'SANDBOX':'$'+s.money.toLocaleString('en-US')}</b><button data-close>${input.command?'J':'E'} · Close</button></header>
       ${world?'':`<div class="tabs">${tabs.map((t,i)=>`<button data-tab="${i}" aria-pressed="${tab===i}">${t==='Air'?'Aircraft':t==='City'?'Pay':t}</button>`).join('')}</div>`}
+      ${input.office==='crew'&&input.visit>=0?'<button data-workbench>Open equipment workbench →</button>':''}
       ${world?worldBoard(s,local,input.visit,input.office):bench()}
       ${advanced&&!world?'<button data-advanced>Quick shop</button>':''}<output aria-live="polite">${feedback||note}</output>`
   }

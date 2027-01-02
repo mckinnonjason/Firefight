@@ -24,7 +24,7 @@ export const pickups=[
   {x:51,z:-44,name:'Scope',help:'F · Toggle zoom'},
   {x:17,z:46,name:'Monitor',help:'F · Deploy or retrieve'}
 ]
-export const bench={x:0,z:-22}
+export const bench={x:0,z:-22,reach:2.9,approach:{x:0,z:-11}}
 export const desk={x:2.6,z:-18.5}
 export const garage={x:station.bay,z:-20.5}
 export const tiers=[

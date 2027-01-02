@@ -2,7 +2,7 @@ import {patches} from './blaze'
 import {calls,distance} from './district'
 
 export const fun={
-  aimSeconds:4.5,shoppingInterval:110,maxGap:300,hardHeat:1.6,opening:7.8,spawnZ:2.25,startSize:12,auto:.9,bonus:60,streak:1.5,wet:3,assist:20,
+  aimSeconds:4.5,shoppingInterval:110,maxGap:300,hardHeat:1.6,opening:7.8,spawnZ:2.25,startSize:12,auto:.9,bonus:60,streak:1.5,assist:20,
   blockWidth:17.5,minBlock:10,maxBlock:30,far:45,outer:65,hotEvery:17,goldEvery:73,
   crewPrice:600,crewGrowth:1.65,crewLimit:6,ranks:[{name:"Volunteer",level:0,power:1},{name:"Firefighter",level:3,power:1.4},{name:"Engine crew",level:6,power:2}],crewSpeed:3.7,crewReach:8,crewFlow:.35,
   powerStep:.2,widthStep:.2,runStep:.12,payStep:.2,burst:5,burstRadius:3.2,burstPower:.32,

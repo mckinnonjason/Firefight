@@ -2,7 +2,7 @@ import './street.css'
 import {Vector3,type PerspectiveCamera} from 'three'
 import {blocks,fun,blockOf,finds} from '../data/fun'
 import {patches} from '../data/blaze'
-import {calls,distance,tiers,type Point} from '../data/district'
+import {bench,calls,distance,tiers,type Point} from '../data/district'
 import type {Career} from '../meta/backup'
 
 export function streetHud(){
@@ -20,7 +20,7 @@ export function streetHud(){
   el('balance').after(next)
   const bar=box.querySelector('progress')!,objective=box.querySelector('strong')!,label=box.querySelector('small')!
   let value=-1,previous=-1,idle=0
-  function update(s:Career,pos:Point,yaw:number,dt:number,show:boolean){
+  function update(s:Career,pos:Point & {y:number},yaw:number,dt:number,show:boolean){
     const run=s.run
     hud.classList.toggle('newRun',!!run)
     box.hidden=next.hidden=arrow.hidden=true
@@ -28,6 +28,9 @@ export function streetHud(){
     const count=s.blaze.reduce((n,v)=>n+Number(!v),0)
     const intro=!s.world.local[0].clear&&!s.tier
     let target:Point|undefined=intro?calls[0]:undefined
+    const buying=!intro&&!s.tier
+    const atBench=pos.y<3&&distance(pos,bench)<=bench.reach
+    if(buying)target=pos.z>bench.approach.z&&Math.abs(pos.x)>bench.reach?bench.approach:bench
     const street=blocks[0].ids.some(i=>s.blaze[i])
     let best=Infinity,block=blocks[0]
     if(s.tier)for(const i of street?block.ids:s.blaze.keys()){
@@ -43,8 +46,9 @@ export function streetHud(){
     objective.textContent=intro?'Put out the station fire':!s.tier?'Buy the Squirt':complete?'Streets restored!':(street?'Clear your street':block.name)+' · '+n+'/'+total
     bar.hidden=!s.tier
     bar.max=total;bar.value=n
-    label.textContent=intro?(distance(pos,calls[0])>5?'Walk closer':'Left click to spit') :!s.tier?'U  ·  Open shop':complete?'G  ·  Your collection':count>=fun.unlock.world?'U  ·  Shop     /     J  ·  Cities':street?'U  ·  Shop':'U  ·  Shop     /     G  ·  Finds'
-    if(target&&s.tier&&(street||idle>=fun.assist||count>=patches.length*.9)){
+    label.textContent=intro?(distance(pos,calls[0])>5?'Walk closer':'Left click to spit') :atBench&&buying?'E  ·  Open workbench':buying?'Walk into the WORKSHOP bay':count>=fun.unlock.world?'J  ·  Cities':''
+    label.hidden=!label.textContent
+    if(target&&(buying?!atBench:street||idle>=fun.assist||count>=patches.length*.9)){
       arrow.hidden=false
       const angle=Math.atan2(target.x-pos.x,pos.z-target.z)+yaw
       arrow.style.transform='translateX(-50%) rotate('+(angle-Math.PI/2)+'rad)'
@@ -89,7 +93,7 @@ export function record(s:Career){
   const n=s.blaze.filter(v=>!v).length
   const badges=[n>0,n>=12,n>=100,n>=500,n===patches.length,s.tier>=1,s.tier>=3,s.tier>=7,r.helpers>0,s.rescues>0,s.truck>=2,s.air>0]
   const names=['First splash','Street smart','Century','Half a thousand','All clear','Spit happens','Bucket list','Foam party','Extra hands','Good neighbor','Pump it up','Air mail']
-  const summary=r.won?'<h2>Streets restored!</h2>'+n+' fires · '+Math.floor(r.seconds/60)+' min '+Math.floor(r.seconds%60)+' s<div>Favorite tool · '+tiers[r.usage.indexOf(Math.max(...r.usage))].name+'</div><div>Try a Hard career under + New game</div><div>G · Close</div>':''
+  const summary=r.won?'<h2>Streets restored!</h2>'+n+' fires · '+Math.floor(r.seconds/60)+' min '+Math.floor(r.seconds%60)+' s<div>Favorite tool · '+tiers[r.usage.indexOf(Math.max(...r.usage))].name+'</div><div>Try a Hard career under + New game</div><div>Enter · Continue</div>':''
   return summary+'<strong>Lost & found</strong>'+finds.map((i,j)=>'<div>'+(!s.blaze[i]?fun.finds[j]:'? · '+blocks[blockOf[i]].name)+'</div>').join('')+
     '<strong>Badges · '+badges.filter(Boolean).length+'/'+badges.length+'</strong><div>'+names.filter((_,i)=>badges[i]).join(' · ')+'</div>'
 }

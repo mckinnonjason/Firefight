@@ -15,7 +15,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   let jump=false,auto=false,firstEntry=true
   const input={
     next:false,map:false,shop:false,feed:false,driving:false,interact:false,
-    lesson:false,worldOpen:true,towerOpen:true,quick:false,cinematic:false,onPause:()=>{},trunks:[] as typeof wallBoxes,choice:0,throttle:0,steer:0,truck:{x:9,z:6},slot:0,latched:false,held:false,
+    lesson:false,worldOpen:true,towerOpen:true,cinematic:false,onPause:()=>{},trunks:[] as typeof wallBoxes,choice:0,throttle:0,steer:0,truck:{x:9,z:6},slot:0,latched:false,held:false,
     use:false,reset:false,free:false,build:false,place:false,remove:false,
     flying:false,vertical:0,drop:false,ignite:false,carrying:false,
     doorClosed:false,hose:false,respawn:false,runFov:0,landingDip:0,runScale:1,
@@ -95,7 +95,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
     if(e.repeat)return
     if(input.summary){
-      if(e.code==='KeyG')input.summary=input.goals=false
+      if(e.code==='Enter')input.summary=input.goals=false
       return
     }
     if(input.visit>=0&&!input.shop){
@@ -116,19 +116,12 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
       return
     }
     if(input.shop||input.feed){
-      if(e.code==='KeyE'||e.code==='KeyU'||input.command&&e.code==='KeyJ'){if(input.shop)closeShop();else input.feed=false}
+      if(e.code==='KeyE'||input.command&&e.code==='KeyJ'){if(input.shop)closeShop();else input.feed=false}
       else if(input.shop&&e.code.startsWith('Arrow'))input.tabStep=e.code==='ArrowRight'?1:-1
       else if(/^Digit[1-9]$/.test(e.code))input.choice=Number(e.code.slice(-1))
       return
     }
-    if(input.lesson&&!['KeyU','KeyF','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyE'].includes(e.code))return
-    if(e.code==='KeyG'){input.goals=!input.goals;return}
-    if(e.code==='KeyU'&&input.quick&&!input.build&&!input.driving&&!input.flying&&!input.carrying){
-      input.shop=true
-      keys.clear()
-      input.held=input.latched=input.use=auto=jump=false
-      return
-    }
+    if(input.lesson&&!['KeyF','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyE'].includes(e.code))return
     if(e.code==='KeyJ'&&input.worldOpen&&!input.build&&!input.flying&&!input.driving&&!input.carrying){
       keys.clear()
       input.held=input.latched=input.use=jump=auto=false

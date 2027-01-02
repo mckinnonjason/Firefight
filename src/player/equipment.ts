@@ -44,7 +44,7 @@ export function equipment(){
     box(hand,dark,x>0?-.068:.068,-.015,-.062,.064,.084,.11)
     return hand
   }
-  hose.position.set(.25,-.225,-.52)
+  hose.position.set(.38,-.24,-.52)
   hose.rotation.set(.21,.26,0)
   tube(hose,gold,.23,.069,.48)
   tube(hose,dark,.075,.089,.24)
@@ -77,8 +77,6 @@ export function equipment(){
   const grip=glove(axe,.024,.02,.04,.1)
   const left=glove(hands,-.225,-.195,-.41,-.39)
   const right=glove(hands,.225,-.195,-.41,.39)
-  const parcel=box(hands,0xca7539,0,-.24,-.54,.36,.3,.32)
-  const strap=box(hands,0x344660,0,-.24,-.54,.058,.305,.325)
   const passenger=new T.Group()
   hands.add(passenger)
   passenger.position.set(0,-.26,-.56)
@@ -113,7 +111,7 @@ export function equipment(){
   tube(stand,dark,-.19,.071,.19)
   const squirt=new T.Group()
   rig.add(squirt)
-  squirt.position.set(.215,-.193,-.56)
+  squirt.position.set(.33,-.193,-.56)
   squirt.rotation.set(.16,.2,0)
   box(squirt,0x19b8ce,0,0,0,.102,.124,.29)
   box(squirt,gold,0,-.08,.05,.08,.19,.08)
@@ -129,7 +127,7 @@ export function equipment(){
   glove(pail,.19,0,.05,.28)
   const trim=tube(hose,metal,-.13,.088,.044)
   const muzzle=new T.Vector3()
-  function pose(slot:number,time:number,spray:boolean,swing:number,carrying:boolean,aspect:number,tier=6,rescue=false){
+  function pose(slot:number,time:number,spray:boolean,swing:number,aspect:number,tier=6,rescue=false){
     eye.aspect=aspect
     eye.updateProjectionMatrix()
     tools.forEach((g,i)=>g.visible=i===slot)
@@ -146,12 +144,11 @@ export function equipment(){
     axe.rotation.x=-swing*1.3
     grip.rotation.x=.47-axe.rotation.x
     axe.position.x=.32-.17*swing
-    parcel.visible=strap.visible=carrying
     passenger.visible=rescue
-    left.position.y=right.position.y=carrying?-.16:rescue?-.235:-.195
+    left.position.y=right.position.y=rescue?-.235:-.195
     if(tier===0)return muzzle.set(0,-.08,-.19)
     if(tier===3)return muzzle.set(.11,-.15,-.72)
-    if(tier<3)return muzzle.set(.17,-.16,-.72)
+    if(tier<3)return squirt.localToWorld(muzzle.set(0,0,-.208))
     return tip.getWorldPosition(muzzle)
   }
   function render(renderer:T.WebGLRenderer){

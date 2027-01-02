@@ -9,13 +9,13 @@ import type {Stream} from '../core/posts'
 export function flames(scene:T.Object3D,capacity=160){
   const uniforms={clock:{value:0}}
   const material=new T.ShaderMaterial({
-    uniforms,transparent:true,depthWrite:false,
+    uniforms,depthWrite:true,
     vertexShader:`
       varying vec2 v;
       varying float seed; varying float kind;
       void main(){
         v=uv;kind=instanceMatrix[0][3];
-        seed=float(gl_InstanceID)*4.7;
+        seed=mod(dot(instanceMatrix[3].xz,vec2(5.13,3.91)),37.);
         vec4 center=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
         center.xy+=vec2(position.x*instanceMatrix[0][0]+uv.y*instanceMatrix[1][0],(position.y+.5)*instanceMatrix[1][1]);
         gl_Position=projectionMatrix*center;
@@ -25,15 +25,18 @@ export function flames(scene:T.Object3D,capacity=160){
       varying vec2 v;
       varying float seed; varying float kind;
       void main(){
-        float y=v.y,t=clock*5.+seed;
-        float x=v.x-.5+.115*y*sin(8.*y-t)+.046*sin(14.*y-t*1.6);
-        float r=length(vec2(x*2.6,(y-.26)*1.42))+.32*y;
-        r+=.055*sin(19.*x+t+5.*y);
-        float a=(1.-smoothstep(.71,1.03,r))*smoothstep(0.,.13,y);
-        vec3 color=mix(vec3(1.,.22,.015),vec3(1.,.71,.035),1.-smoothstep(.36,.77,r));
-        color=mix(color,vec3(1.,1.,.72),1.-smoothstep(.13,.5,r+y*.32));
+        float y=v.y,t=clock*3.7+seed;
+        float wind=sin(y*7.-t)*.11+sin(y*12.-t*1.4)*.042;
+        float x=v.x-.5+y*(wind-.1);
+        float ripple=.5+.5*sin(25.*x+3.*sin(t-y*8.)+seed);
+        float lick=.12*ripple+.065*sin(38.*x-y*11.+t);
+        float r=abs(x)*2.15+pow(max(0.,y-.21),1.28)*1.45+lick*(.22+y);
+        float a=(1.-smoothstep(.87,1.,r))*smoothstep(0.,.065,y)*(1.-smoothstep(.85,1.,y));
+        vec3 color=mix(vec3(1.,.235,.045),vec3(1.,.65,.03),1.-smoothstep(.60,.74,r+y*.18));
+        color=mix(color,vec3(1.,.94,.48),1.-smoothstep(.25,.39,r+y*.44));
         if(kind>.5)color=kind<1.5?mix(vec3(1.,.64,.01),vec3(1.,1.,.8),color.g):mix(vec3(.8,.03,.13),vec3(1.,.68,.28),color.g);
-        gl_FragColor=vec4(color,a);
+        if(a<.5)discard;
+        gl_FragColor=vec4(color,1.);
       }`
   })
   const mesh=new T.InstancedMesh(new T.PlaneGeometry(),material,capacity)

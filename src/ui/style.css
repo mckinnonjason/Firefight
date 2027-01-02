@@ -19,7 +19,6 @@ kbd{padding:4px 6px;border:1px solid #ffffff99;border-radius:4px;margin-right:3p
 kbd:last-child,footer svg{margin-right:9px}
 p{position:absolute;width:75vw}
 #hud span{position:absolute;top:4%;left:3%;background:#082040ce;padding:8px 20px;transform:skew(-10deg);border-left:5px solid #60edff}
-i{position:absolute;left:50%;top:50%;width:6px;height:6px;background:white;border-radius:50%;box-shadow:0 0 3px black;transform:translate(-50%,-50%)}
 @media(max-aspect-ratio:1/1){h1{font-size:15vw}footer{max-width:85vw;gap:14px}main{background:linear-gradient(90deg,#091d39ce,transparent),linear-gradient(0deg,#07162bc9,transparent 30%)}}
 #hud{pointer-events:none;user-select:none;font-size:clamp(12px,1.1vw,18px)}
 #hud aside{position:absolute;right:3%;top:4%;font:bold .93em/1.6 Arial;text-align:right;text-shadow:0 1px 4px #09182e}
@@ -30,5 +29,4 @@ nav .selected{border-color:#53ebff;background:#0b4663;color:#7df3ff}
 #hint,#motion{bottom:calc(5% + 60px);font:bold 1em Arial;text-shadow:0 1px 3px #000;background:#0a203980;padding:5px 10px;border-radius:4px}
 #motion{bottom:36%;color:#93faff}
 #motion:empty{display:none}
-i{box-shadow:0 0 0 2px #162a41,0 0 0 5px #ffffff50}
 @media(max-width:700px){nav div{padding:9px}#hud aside{top:15%}}

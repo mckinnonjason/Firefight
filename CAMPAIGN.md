@@ -87,7 +87,7 @@ Track time to the first purchase, crew, arrest and recovered city. Keep the firs
 
 ## Street progression implementation
 
-New careers now start with a guaranteed Squirt purchase and a 12-patch street. U opens a compact shop on foot. Clearing blocks changes the scenery and unlocks vehicles, helpers and regional play. Six visible helpers can tackle ordinary street fires while the player hunts hot and gold flames. G shows four finds and twelve badges. Finishing all 1,376 street patches saves a time and favorite tool. The Ember Ring story and repeat calls can continue. Hard is an optional new career. Older careers retain their original progression.
+New careers now start with a guaranteed Squirt purchase and a 12-patch street. Use E at Cedar’s center bench or a regional fire station counter to access equipment. Clearing blocks changes the scenery and unlocks vehicles, helpers and regional play. Six visible helpers can tackle ordinary street fires while the player hunts hot and gold flames. The finish screen shows four finds and twelve badges. Cleared ground returns to its natural surface. Finishing all 1,376 street patches saves a time and favorite tool. The Ember Ring story and repeat calls can continue. Hard is an optional new career. Older careers retain their original progression.
 
 Run `npm run pace` for a deterministic purchase timeline with assumed travel and aiming time. The model currently finishes faster than the two-to-three-hour target. Measure three first-time players, actual tool throughput, gaps between purchases and frame times with a full crew before further tuning. Additional fifth-level abilities, audio production, lighting, models and accessibility polish remain open. The review below preserves the original baseline and checklist.
 
