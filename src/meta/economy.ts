@@ -1,11 +1,13 @@
+import {fun} from '../data/fun'
 import {economy as e,goals,upgrades,type Upgrade} from '../data/career'
 import {tiers,rescueSite} from '../data/district'
 import type {Career} from './backup'
 
 export const level=(s:Career)=>1+Math.floor(s.completedCalls/e.callsPerLevel)
-export const factor=(s:Career,k:Upgrade)=>1+s.levels[k]*upgrades[k].step
+export const increment=(s:Career,k:Upgrade)=>s.run?({power:fun.powerStep,width:fun.widthStep,run:fun.runStep,contract:fun.payStep} as Partial<Record<Upgrade,number>>)[k]??upgrades[k].step:upgrades[k].step
+export const factor=(s:Career,k:Upgrade)=>1+s.levels[k]*increment(s,k)
 export function tool(s:Career,t=s.tier){
-  const base=tiers[t]
+  const base=s.run?{...tiers[t],price:fun.prices[t],power:fun.powers[t],radius:fun.widths[t]}:tiers[t]
   return {...base,range:base.range+upgrades.range.step*s.levels.range,
     power:base.power*factor(s,'power'),radius:base.radius*factor(s,'width')}
 }

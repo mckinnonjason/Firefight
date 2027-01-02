@@ -16,12 +16,12 @@ function start(){
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(g.fov,1,g.near,g.far)
   const move=controller(camera,canvas)
-  scene.fog=new T.FogExp2('#c6e4ff',.009)
+  scene.fog=new T.FogExp2('#95a8c4',.007)
   const sky=new T.Mesh(new T.SphereGeometry(205,32,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
     // Ignore camera translation and always draw the sky at the far plane.
     vertexShader:'varying float h; void main(){h=normal.y;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
-    fragmentShader:'varying float h; void main(){gl_FragColor=vec4(mix(vec3(1.,.91,.74),vec3(.12,.59,.95),smoothstep(-.08,.65,h)),1.);}'
+    fragmentShader:'varying float h; void main(){gl_FragColor=vec4(mix(vec3(.97,.62,.48),vec3(.048,.135,.31),smoothstep(-.08,.65,h)),1.);}'
   }))
   sky.frustumCulled=false
   const sun=new T.DirectionalLight('#ffdfb0',2.4)

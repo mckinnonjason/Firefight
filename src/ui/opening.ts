@@ -1,3 +1,4 @@
+import {fun} from '../data/fun'
 import './opening.css'
 import {PerspectiveCamera,Scene,WebGLRenderer,Vector3} from 'three'
 import {story} from '../data/opening'
@@ -117,7 +118,7 @@ export function opening(game:ReturnType<typeof training>,input:ReturnType<typeof
       elapsed=0;last=-1;skip=false
     }
     overlay.hidden=false
-    elapsed+=dt
+    elapsed+=dt*story.duration/fun.opening
     if(skip||elapsed>=story.duration){
       overlay.hidden=true
       input.cinematic=false

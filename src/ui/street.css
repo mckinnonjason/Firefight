@@ -1,0 +1,34 @@
+#street,#bearing,.celebrate,.payFly{position:absolute;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
+#street{top:3%;padding:10px 20px;background:#07192de6;border-radius:10px;min-width:235px;font:17px Arial;color:white}
+#street small{display:block;color:#9dfbda;font:bold 13px Arial;margin-top:5px;white-space:pre}
+#street progress{width:100%;display:block;accent-color:#64ffd2;height:10px;margin:6px 0}
+#bearing{top:19%;font-size:32px;color:#65f7c2;text-shadow:0 2px 4px #000}
+#saving{background:linear-gradient(90deg,#66efc3 var(--saved),#53687e var(--saved)) left bottom/100% 3px no-repeat;padding:4px 0 7px}
+.payFly,.celebrate{font:bold 23px Arial;color:#b5ffce;text-shadow:0 2px 4px #03182f,0 0 8px #051723}
+.celebrate{top:28%;color:white}
+#hud.newRun #notice{top:25%}
+#hud.newRun #goals{max-width:290px;max-height:85vh;overflow:auto;pointer-events:auto}
+#hud.newRun #health:has(#healthValue[data-full]){display:none}
+#hud.newRun.tutorial nav,#hud.newRun.tutorial #hint,#hud.newRun.tutorial #map,#hud.newRun.tutorial aside{display:none}
+#hud.newRun.tutorial:has(#map.expanded) #map{display:block}
+@media(max-width:740px){#street{left:auto;right:8px;transform:none;min-width:0;width:calc(94vw - var(--size));font-size:14px;padding:9px 6px}#street small{font-size:11px}}
+#panel .bench .featured,#panel .bench .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px;margin:16px 0}
+#panel .bench .featured{grid-template-columns:18% 1fr auto;background:#163c49;align-items:center;padding:18px;border-radius:10px}
+#panel .bench .featured svg{max-height:98px}
+#panel .bench .quick section{background:#18334a;padding:16px;border-radius:9px;display:flex;flex-direction:column}
+#panel .bench .quick button,#panel .bench .featured button{margin-top:auto;background:#65f7c2;color:#032535;font-weight:bold}
+#panel .bench .featured button{margin:auto 0}
+#panel .bench .quick button:disabled,#panel .bench .featured button:disabled{background:#0b1c30;color:#b3cad9}
+#panel .bench .featured h3{font-size:27px}
+@media(max-width:650px){#panel .bench .featured{grid-template-columns:1fr}#panel .bench .featured svg{display:none}}
+#hud.newRun:has(#goals:not([hidden])) #goals:has(h2){top:50%;left:50%;right:auto;transform:translate(-50%,-50%);width:min(94vw,450px);max-width:450px;text-align:center;z-index:10;background:#07192df7;border:1px solid #74f6c5;border-radius:18px}
+#goals h2{color:#94ffd1;font:900 32px Arial;margin:10px 0}
+#hud.newRun.tutorial #notice{display:none}
+#hud.newRun #street progress[hidden]{display:none}
+#hud.newRun #street[hidden],#hud.newRun #bearing[hidden]{display:none}
+#hud.newRun #map:not(.expanded)~aside #saving{font-size:12px}
+#hud.newRun #map.expanded~#goals{display:none}
+#hud.newRun:has(#goals:not([hidden]) h2){background:#04162788}
+#hud.newRun:has(#goals:not([hidden]) h2)>:not(#goals){visibility:hidden}
+#hud.newRun #goals:has(h2) strong{display:block;margin-top:16px;color:#94ffd1}
+#hud.newRun #notice{top:36%}

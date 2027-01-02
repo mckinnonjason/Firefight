@@ -1,3 +1,6 @@
+import {fun} from '../data/fun'
+import {quickShop,helperCost,quickKeys} from './quick'
+import {increment} from '../meta/economy'
 import './workshop.css'
 import {illustration} from './equipment'
 import {tiers,truckLevels,aircraft} from '../data/district'
@@ -16,11 +19,17 @@ const fmt=(n:number)=>String(Number(n.toFixed(2)))
 export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()=>void,park:()=>void,land:()=>void){
   const panel=document.querySelector<HTMLElement>('#panel')!
   const content=panel.querySelector('article')!
-  let preview=0,selected=0,tab=0,feedback='',opened=false,local=false
+  let advanced=false,preview=0,selected=0,tab=0,feedback='',opened=false,local=false
   const list=()=>keys.filter(k=>upgrades[k].tab===tabs[tab])
+  const cleared=()=>account.state().blaze.reduce((n,v)=>n+Number(!v),0)
   function action(id:number,max=false){
     if(input.command||input.office)return
     const s=account.state(),free=account.free()
+    if(s.run){
+      if(!s.tier&&(!s.world.local[0].clear||id!==1))return
+      if(id===2&&cleared()<fun.unlock.truck||id===4&&cleared()<fun.unlock.air)return
+      if(!advanced&&id>=5)return
+    }
     if(id===3){
       park();land();feedback='Vehicles returned to base'
     }else if(id>=5){
@@ -37,7 +46,13 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
       const kind=id===1?'tier':id===2?'truck':'air'
       const old=s[kind]
       feedback=account.buy(kind)
-      if(s[kind]!==old)ping()
+      if(s[kind]!==old){
+        ping()
+        if(kind==='tier'){
+          input.slot=0
+          if(!old&&s.run){input.closeShop();opened=false;return}
+        }
+      }
     }
     draw()
   }
@@ -54,6 +69,19 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
     if(!button)return
     const d=button.dataset
     const officeCity=input.visit<0?account.state().world.cities.length:input.visit
+    const s=account.state()
+    if(d.advanced!==undefined){advanced=!advanced;change(0);return}
+    if(s.run&&(d.hire!==undefined||d.quick!==undefined)){
+      if(d.hire!==undefined){
+        const cost=helperCost(s.run.helpers)
+        if(cleared()<fun.unlock.crew||s.run.helpers>=fun.crewLimit||s.money<cost)return
+        s.money-=cost;s.run.helpers++
+      }else if(!purchase(s,quickKeys[Number(d.quick)]).count)return
+      console.info('[Firefight] Purchase',d.quick??'helper',s.run.seconds)
+      account.save();ping();draw()
+      content.querySelector(d.hire!==undefined?'[data-hire]':'[data-quick="'+d.quick+'"]')?.animate([{transform:'scale(1.09)'},{transform:'scale(1)'}],200)
+      return
+    }
     if(d.part!==undefined){
       selected=Number(d.part)
       preview=Number(d.level)
@@ -106,7 +134,7 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
     function detail(k:Upgrade,i:number){
       const u=upgrades[k],n=s.levels[k],full=n>=u.max
       function stat(next:number){
-        const v=factor(s,k)+u.step*next
+        const v=factor(s,k)+increment(s,k)*next
         if(k==='range')return fmt(tier.range+next*u.step)+' m'
         if(k==='run')return fmt(player.jog*v)+' m/s'
         if(k==='rescue')return '$'+Math.round(rescuePay(s)*v/factor(s,k))
@@ -167,6 +195,10 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
     const world=input.command||!!input.office
     const note=world?'Simulation paused':tabs[tab]==='Air'&&!s.air?'Buy a helicopter in Vehicles to use these upgrades':tabs[tab]==='Truck'&&s.truck<2?'Roof upgrades require the Pumper':'Select a level to preview it   ·   ← → Switch tabs'
     content.classList.toggle('bench',!world)
+    if(!world&&s.run&&!advanced){
+      content.innerHTML=`<header><h2>Shop</h2><b>$${s.money.toLocaleString('en-US')}</b><button data-close>U · Close</button></header>${quickShop(s,cleared())}`
+      return
+    }
     const group=tabs[tab]
     const parts=list()
     const title=group==='Hose'?tier.name:group==='Truck'?truckLevels[s.truck].name:group==='Air'?(s.air?aircraft[s.air].name:'Aircraft'):group==='City'?'Contracts':group==='Water'?'Hydrant':group
@@ -180,13 +212,14 @@ export function workshop(account:ReturnType<typeof progress>,input:Input,ping:()
     content.innerHTML=`<header><h2>${input.command?'WORLD DISPATCH':input.office==='police'?'POLICE WORKBENCH':input.office?'STATION':'Workbench'}</h2><b>${free?'SANDBOX':'$'+s.money.toLocaleString('en-US')}</b><button data-close>${input.command?'J':'E'} · Close</button></header>
       ${world?'':`<div class="tabs">${tabs.map((t,i)=>`<button data-tab="${i}" aria-pressed="${tab===i}">${t==='Air'?'Aircraft':t==='City'?'Pay':t}</button>`).join('')}</div>`}
       ${world?worldBoard(s,local,input.visit,input.office):bench()}
-      <output aria-live="polite">${feedback||note}</output>`
+      ${advanced&&!world?'<button data-advanced>Quick shop</button>':''}<output aria-live="polite">${feedback||note}</output>`
   }
   return ()=>{
     if(input.command&&account.free()){input.closeShop();return}
     panel.hidden=!input.shop
     if(!input.shop){opened=false;return}
     if(!opened||document.pointerLockElement){
+      advanced=false
       opened=true
       if(document.pointerLockElement)document.exitPointerLock()
       change(0)

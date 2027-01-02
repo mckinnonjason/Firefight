@@ -7,13 +7,15 @@ export function slotKey(){
   const name=localStorage.getItem(active)
   return name?.startsWith(prefix)&&!name.endsWith(previous)?name:careerKey
 }
-export function createSlot(name:string){
+export function createSlot(name:string,hard=false){
   const clean=name.trim()
   if(clean.toLowerCase()==='original career')throw Error('That name is reserved for your original save.')
   if(!clean)throw Error('Enter a career name.')
   const key=prefix+encodeURIComponent(clean)+':save'
   if(localStorage.getItem(key)!=null||localStorage.getItem(key+previous)!=null)throw Error('Choose another name. This career already exists.')
-  const data=JSON.stringify(newCareer())
+  const career=newCareer()
+  career.run!.hard=hard
+  const data=JSON.stringify(career)
   localStorage.setItem(key,data)
   localStorage.setItem(active,key)
   localStorage.setItem('firehouse.mode','career')
@@ -82,7 +84,7 @@ export function slotMenu(key:string,career:Career,restored:boolean,canSave:boole
   dialog.querySelector('form')!.onsubmit=e=>{
     e.preventDefault()
     try{
-      createSlot(name.value)
+      createSlot(name.value,dialog.querySelector<HTMLInputElement>('#hard')!.checked)
       location.reload()
     }catch(err){
       name.setCustomValidity(err instanceof Error?err.message:'Unable to save this career.')

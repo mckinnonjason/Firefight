@@ -5,6 +5,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "pace": "node scripts/pace.mjs",
     "test": "node --test tests/game.test.mjs"
   },
   "type": "module",

@@ -12,18 +12,18 @@ export function flames(scene:T.Object3D,capacity=160){
     uniforms,transparent:true,depthWrite:false,
     vertexShader:`
       varying vec2 v;
-      varying float seed;
+      varying float seed; varying float kind;
       void main(){
-        v=uv;
+        v=uv;kind=instanceMatrix[0][3];
         seed=float(gl_InstanceID)*4.7;
         vec4 center=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
-        center.xy+=vec2(position.x*instanceMatrix[0][0],(position.y+.5)*instanceMatrix[1][1]);
+        center.xy+=vec2(position.x*instanceMatrix[0][0]+uv.y*instanceMatrix[1][0],(position.y+.5)*instanceMatrix[1][1]);
         gl_Position=projectionMatrix*center;
       }`,
     fragmentShader:`
       uniform float clock;
       varying vec2 v;
-      varying float seed;
+      varying float seed; varying float kind;
       void main(){
         float y=v.y,t=clock*5.+seed;
         float x=v.x-.5+.115*y*sin(8.*y-t)+.046*sin(14.*y-t*1.6);
@@ -32,6 +32,7 @@ export function flames(scene:T.Object3D,capacity=160){
         float a=(1.-smoothstep(.71,1.03,r))*smoothstep(0.,.13,y);
         vec3 color=mix(vec3(1.,.22,.015),vec3(1.,.71,.035),1.-smoothstep(.36,.77,r));
         color=mix(color,vec3(1.,1.,.72),1.-smoothstep(.13,.5,r+y*.32));
+        if(kind>.5)color=kind<1.5?mix(vec3(1.,.64,.01),vec3(1.,1.,.8),color.g):mix(vec3(.8,.03,.13),vec3(1.,.68,.28),color.g);
         gl_FragColor=vec4(color,a);
       }`
   })

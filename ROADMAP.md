@@ -1,8 +1,12 @@
 # Firehouse development plan
 
-## Current direction · The world fire
+## Current direction · Clear Cedar
 
-This campaign takes priority over the older feature list below. The detailed milestone plan is in [CAMPAIGN.md](./CAMPAIGN.md). Keep the short, hands-on rescue loop inside a much longer strategy game. Every district can burn, a crew can take over work the player has mastered, and the investigation changes which fires can come back. Keep Sandbox independent.
+Prioritize the opening, visible cleanup, blocks and upgrade pacing from the [player review](CAMPAIGN.md#player-review-and-implementation-backlog--4683392). Preserve existing careers and introduce regional management later. Verify timing with fresh players before treating the targets as achieved.
+
+## Longer-term direction · The world fire
+
+The detailed milestone plan is in [CAMPAIGN.md](./CAMPAIGN.md). Keep the short, hands-on rescue loop inside a much longer strategy game. Every district can burn, a crew can take over work the player has mastered, and the investigation changes which fires can come back. Keep Sandbox independent.
 
 The long-term game combines a free building sandbox with a career that grows from improvised firefighting to managing a regional rescue service. The two modes share the same world and controls. Keep a fast route into free play for people who want to experiment. Keep purchases and progression local, with no paid content.
 

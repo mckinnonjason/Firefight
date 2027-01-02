@@ -6,8 +6,8 @@ Choose **Sandbox** to try free equipment, or **Career** to earn your way up from
 
 ## First five minutes
 
-1. Aim at the station fire. In Career, walk forward until the dispatch distance is under 5 m. Press F to start spraying, and sweep across any neighboring flames. The first clear earns $100.
-2. Walk through the station's open center bay. Press E at the back bench. In Career press 1 to buy the Squirt, or spend less on individual upgrades. In Sandbox use 1 to cycle through all ten suppression tools at no cost. Press E to leave.
+1. In a new Career, click to spit at the fire in front of you. The drill pays at least $100. Press **U** and buy the Squirt. It equips immediately.
+2. Follow the arrow to clear Station Lane. Finish the block for a $60 bonus. Press **U** on foot to shop, **G** to see finds and badges. The truck opens at 12 patches, helpers at 48, towers at 85, cities and police at 150, aircraft and advanced upgrades at 360. In Sandbox press E at the station bench and use 1 to cycle through all ten free tools.
 3. Follow the purple numbers on M. Find the lamp south of Mill Street, the scope near the North Ridge rescue house and the monitor by the Freight Depot. Press E to collect each case. They fill slots 4–6. Try placing the monitor within 16 m of a fire. It targets nearby flames automatically. Click again to retrieve it.
 4. Choose an orange exclamation point. All five neighborhoods start on fire in Career. The HUD tracks the nearest active incident. Distant fires wait until a responder arrives or water reaches them.
 5. For a custom Sandbox incident, open M, pin an open area away from vehicles and buildings, and press I. This replaces the current call.
@@ -37,13 +37,13 @@ You can steer in the air and tap Space just after leaving a ledge or just before
 
 ## Careers and the opening
 
-Choose **+ New game**, give the career a unique name, then press **Play**. The menu and pause screen let you switch careers. The original save stays under Original career. New careers open with a 20-second cinematic and an outbreak across every city, all four quadrants of Cedar and the forest. Space or click skips the film. Graphics and controls offers replay. The reduced-motion preference switches to still shots.
+Choose **+ New game**, give the career a unique name, then press **Play**. The menu and pause screen let you switch careers. The original save stays under Original career. New careers open with a short cinematic and an outbreak across every city, all four quadrants of Cedar and the forest. Space or click skips the film. Graphics and controls offers replay. The reduced-motion preference switches to still shots.
 
 Trees block movement and truck travel. Choose **2** and hold **F** facing a trunk to chop it in three swings. Water can stop a tree fire. Trees burn down in about 32 seconds. After 90 seconds of active play a sapling grows for another 24 seconds. A tree waits for you to step away before it becomes solid. Orange dots on the map mark burning trees.
 
 ## Clearing the city
 
-New careers start with burning streets, lots and roofs. M shows burning blocks in red. Each block pays $12 before contract upgrades and stays clear after you save. Street crews work through their own neighborhoods. A small response corridor stays open around the station. Pre-update saves keep the previous call-based layout. Choose **+ New game** for a separate citywide outbreak.
+Buying the Squirt reveals 1,376 burning patches across streets, lots and roofs. M shows burning blocks in red. Patches start at $12. Farther patches pay more, hot fires pay 4× and gold fires pay 10×. At 90% the rest of a block clears automatically. Restoring every street saves your time and favorite tool. Calls and tree fires can continue. Hard careers add 60% more patch heat. Street crews work through their own neighborhoods. A small response corridor stays open around the station. Existing saves keep their original progression. Choose **+ New game** for a separate citywide outbreak.
 
 Aim level for the listed tool range. The stream falls toward the ground and stops on obstacles. While spraying, the distance is measured to the impact point. Keep water on burning trees until the flames are gone. Nearby burning blocks can light them again after the wet period ends.
 
@@ -90,7 +90,7 @@ The next level costs the starting price multiplied by 1.18 raised to the current
 | Rescue bonus | +15% | $100 | Unlimited |
 | Hydrant crew power | +10% | $150 | Unlimited |
 
-Every five saved calls increase the district level. Each level adds 15% to base call pay and increases the difficulty of newly started fires. The minimap tracks cash and the percentage cleared across the five active incidents and 1,376 persistent fire patches in new careers. The drill is separate. Earlier containment earns a larger payout. The browser console logs active call seconds and earnings. Rescues have separate entries.
+Every five saved calls increase the district level. Each level adds 15% to base call pay and increases the difficulty of newly started fires. The minimap tracks cash and the percentage cleared across the 1,376 persistent patches in new careers. The drill is separate. Earlier containment earns a larger payout. The browser console logs active call seconds and earnings. Rescues have separate entries.
 
 Press G for goals. They pay automatically once each. Career introduces the truck, watchtowers and aircraft after one, three and five saved calls. Existing equipment remains usable. Sound effects and volume are under **Graphics and controls**.
 

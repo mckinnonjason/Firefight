@@ -1,3 +1,4 @@
+import {fun} from '../data/fun'
 import {openSlot,slotKey,slotMenu} from './slots'
 import {tiers,truckLevels,aircraft,buildable,towerLimit,type Point} from '../data/district'
 import {careerKey,newCareer as start,type Career} from './backup'
@@ -5,7 +6,7 @@ import {careerKey,newCareer as start,type Career} from './backup'
 export function progress(){
   const mode=document.querySelector<HTMLSelectElement>('#mode')!
   const career=start()
-  const sandbox:Career={...start(),blaze:[],forest:{},tier:6,air:1}
+  const sandbox:Career={...start(),run:null,blaze:[],forest:{},tier:6,air:1}
   const towers=(list:unknown):Point[]=>Array.isArray(list)?list.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&buildable(p)).slice(0,towerLimit).map(p=>({x:p.x,z:p.z})):[]
   let persistent=true,key=careerKey,slot:ReturnType<typeof openSlot>|undefined
   let recovered=false
@@ -45,8 +46,11 @@ export function progress(){
     const next=free()?(data[kind]+1)%catalog.length||Number(kind==='air'):data[kind]+1
     const item=catalog[next]
     if(!item)return 'Fully upgraded'
-    if(!free() && data.money<item.price)return 'Need $'+(item.price-data.money)+' more'
-    if(!free())data.money-=item.price
+    const price=kind==='tier'&&data.run?fun.prices[next]:item.price
+    if(data.run&&kind==='tier'&&data.blaze.filter(n=>!n).length<fun.gates[next])return 'Clear more blocks first'
+    if(!free()&&data.money<price)return 'Need $'+(price-data.money)+' more'
+    if(!free())data.money-=price
+    console.info('[Firefight] Purchase',item.name,price,Math.round(data.run?.seconds??0))
     data[kind]=next
     save()
     return item.name+' equipped'

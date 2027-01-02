@@ -22,6 +22,7 @@ const shapes:Record<string,string>={
   City:'<path d="M148 24h192v215H148Z" fill="#d0e3ea"/><path d="M194 24h100v30H194Z" fill="#faa544"/><path d="M182 100h122m-122 38h122m-122 38h64" stroke="#365167" stroke-width="12"/><circle cx="306" cy="193" r="34"/>'
 }
 export function illustration(category:string,tier:number){
+  if(category==='Hose'&&(tier===1||tier===2))return `<svg viewBox="0 0 490 270" aria-hidden="true"><g transform="rotate(-12 245 135)" stroke="#0c1d2b" stroke-width="7" stroke-linejoin="round"><rect x="298" y="100" width="115" height="43" rx="9" fill="#f44b28"/><path d="M130 141L103 223Q100 238 122 238H173L207 154" fill="#ffb333"/><rect x="96" y="84" width="245" height="89" rx="22" fill="#19bed5"/><rect x="118" y="37" width="190" height="60" rx="29" fill="#c4ed39"/><path d="M141 56H265" stroke="#eaffae" stroke-linecap="round"/><path d="M130 115H265" stroke="#75e9ec" stroke-linecap="round"/><rect x="316" y="80" width="34" height="95" rx="8" fill="#fcb945"/></g></svg>`
   if(category==='Hose'&&tier>=5)return nozzle
   return `<svg viewBox="0 0 490 270" aria-hidden="true"><g stroke="#0d1c2b" fill="#ff532e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${shapes[category]}</g></svg>`
 }

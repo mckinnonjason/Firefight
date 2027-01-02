@@ -1,4 +1,4 @@
-import {blaze} from '../data/blaze'
+import {patches,blaze} from '../data/blaze'
 import {precinct} from '../data/station'
 import {cleared,type Forest} from '../data/forest'
 import {hydrants,extent,houses,pickups,roads,woods,bench,distance,helipad,type Point} from '../data/district'
@@ -66,7 +66,7 @@ export function districtMap(){
     }
     pin()
   })
-  function update(pos:Point,yaw:number,truck:Point,call:Point|undefined,items:boolean[],large:boolean,towers:Point[],air?:Point,monitor?:Point,rescue?:Point,pulling=false,showTruck=true,showAir=true,other:Point[]=[],civilians:Point[]=[],forest:Forest={},burning:{position:Point}[]=[]){
+  function update(pos:Point,yaw:number,truck:Point,call:Point|undefined,items:boolean[],large:boolean,towers:Point[],air?:Point,monitor?:Point,rescue?:Point,pulling=false,showTruck=true,showAir=true,other:Point[]=[],civilians:Point[]=[],forest:Forest={},burning:{position:Point}[]=[],simple=false){
     if(large&&!open())cursor={x:pos.x,z:pos.z}
     if(!large&&waypoint&&distance(pos,waypoint)<2)waypoint=undefined
     const key=[pos.x.toFixed(2),pos.z.toFixed(2),yaw.toFixed(3),truck.x,truck.z,call?.x,call?.z,...items,large,monitor?.x,monitor?.z,cursor.x,cursor.z,waypoint?.x,waypoint?.z,air?.x,air?.z,towers.length].join('/')
@@ -83,9 +83,15 @@ export function districtMap(){
     const Z=(z:number)=>(z-cz)*scale+size/2
     ctx.clearRect(0,0,size,size)
     ctx.drawImage(base,X(-132),Z(-132),264*scale,264*scale)
-    if(large){
-      ctx.fillStyle='#f7533099'
+    if(large||simple){
+      ctx.fillStyle=simple?'#ef71395c':'#bf4d39db'
       const side=blaze.spacing*scale*.89
+      if(burning.length&&large){
+        const activeColor=ctx.fillStyle
+        ctx.fillStyle='#4affacAA'
+        for(const p of patches)ctx.fillRect(X(p.x)-side/2,Z(p.z)-side/2,side,side)
+        ctx.fillStyle=activeColor
+      }
       for(const {position:p} of burning)ctx.fillRect(X(p.x)-side/2,Z(p.z)-side/2,side,side)
     }
     woods.forEach((p,i)=>{
@@ -142,6 +148,7 @@ export function districtMap(){
         ctx.fillText(label,x,y+47)
       }
     }
+    if(!simple){
     if((large&&showTruck)||pulling)for(const h of hydrants)marker(h,'#55baff','W')
     if(large)marker(precinct,'#73caff','PD','Police')
     marker(bench,'#ffda76','B','Workbench')
@@ -152,9 +159,11 @@ export function districtMap(){
     if(monitor)marker(monitor,'#95ffa1','M')
     if(showTruck)marker(distance(truck,helipad)<5?{x:truck.x-1,z:truck.z+1}:truck,'#ffefac','T')
     for(const p of other)if(p!==call)marker(p,'#ff9045','!','',!large)
+    }
+    if(simple)marker(bench,'#ffda76','B')
     if(call)marker(call,'#ff6837','!','',true)
-    if(large)for(const p of civilians)marker(p,'#57ffbc','+')
-    if(rescue)marker(rescue,'#57ffbc','+','',true)
+    if(!simple&&large)for(const p of civilians)marker(p,'#57ffbc','+')
+    if(!simple&&rescue)marker(rescue,'#57ffbc','+','',true)
     if(waypoint)marker(waypoint,'#f4fc75','P','',true)
     if(large){
       ctx.strokeStyle='#fff'

@@ -1,3 +1,4 @@
+import {fun} from '../data/fun'
 import {sound as cfg} from '../data/effects'
 
 export function audio(){
@@ -44,11 +45,11 @@ export function audio(){
     }
     void ctx.resume()
   })
-  function cue(kind:'cash'|'out'|'buy'){
+  function cue(kind:'cash'|'out'|'buy',pitch=1){
     if(!ctx||!slider.valueAsNumber)return
     const c=ctx,t=c.currentTime,s=cfg[kind],osc=c.createOscillator(),gain=c.createGain()
-    osc.frequency.setValueAtTime(s.start,t)
-    osc.frequency.exponentialRampToValueAtTime(s.end,t+s.length)
+    osc.frequency.setValueAtTime(s.start*pitch,t)
+    osc.frequency.exponentialRampToValueAtTime(s.end*pitch,t+s.length)
     gain.gain.setValueAtTime(0,t)
     gain.gain.linearRampToValueAtTime(s.gain,t+cfg.fade)
     gain.gain.linearRampToValueAtTime(0,t+s.length)
@@ -78,5 +79,12 @@ export function audio(){
     level.linearRampToValueAtTime(s.gain,t+cfg.fade)
     level.exponentialRampToValueAtTime(.001,t+s.length)
   }
-  return {mix,cue,rumble}
+  let last=-Infinity,streak=0
+  function patch(time:number,block:boolean){
+    streak=time-last<=fun.streak?Math.min(8,streak+1):0
+    last=time
+    cue('out',1+streak*.13)
+    if(block)cue('cash',1.4)
+  }
+  return {mix,cue,rumble,patch}
 }

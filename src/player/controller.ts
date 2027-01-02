@@ -15,11 +15,11 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   let jump=false,auto=false,firstEntry=true
   const input={
     next:false,map:false,shop:false,feed:false,driving:false,interact:false,
-    cinematic:false,onPause:()=>{},trunks:[] as typeof wallBoxes,choice:0,throttle:0,steer:0,truck:{x:9,z:6},slot:0,latched:false,held:false,
+    lesson:false,worldOpen:true,towerOpen:true,quick:false,cinematic:false,onPause:()=>{},trunks:[] as typeof wallBoxes,choice:0,throttle:0,steer:0,truck:{x:9,z:6},slot:0,latched:false,held:false,
     use:false,reset:false,free:false,build:false,place:false,remove:false,
     flying:false,vertical:0,drop:false,ignite:false,carrying:false,
     doorClosed:false,hose:false,respawn:false,runFov:0,landingDip:0,runScale:1,
-    goals:false,tabStep:0,closeShop,command:false,visit:-1,townX:0,townZ:8,office:'' as ''|'crew'|'police'
+    summary:false,goals:false,tabStep:0,closeShop,command:false,visit:-1,townX:0,townZ:8,office:'' as ''|'crew'|'police'
   }
   const trackpad=document.querySelector<HTMLInputElement>('#trackpad')!
   const effects=document.querySelector<HTMLInputElement>('#motionEffects')!
@@ -51,7 +51,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   function syncMenu(){
     drag=undefined
     input.map=input.shop=input.feed=input.interact=false
-    input.goals=input.command=false
+    input.summary=input.goals=input.command=false
     input.office=''
     input.build=input.place=input.remove=input.drop=input.next=input.ignite=input.hose=false
     input.choice=0
@@ -94,6 +94,10 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
     if(input.cinematic)return
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
     if(e.repeat)return
+    if(input.summary){
+      if(e.code==='KeyG')input.summary=input.goals=false
+      return
+    }
     if(input.visit>=0&&!input.shop){
       if(e.code==='KeyJ'){input.visit=-1;keys.clear();input.interact=false}
       else if(e.code==='KeyE'){input.interact=true;keys.clear()}
@@ -112,13 +116,20 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
       return
     }
     if(input.shop||input.feed){
-      if(e.code==='KeyE'||input.command&&e.code==='KeyJ'){if(input.shop)closeShop();else input.feed=false}
+      if(e.code==='KeyE'||e.code==='KeyU'||input.command&&e.code==='KeyJ'){if(input.shop)closeShop();else input.feed=false}
       else if(input.shop&&e.code.startsWith('Arrow'))input.tabStep=e.code==='ArrowRight'?1:-1
       else if(/^Digit[1-9]$/.test(e.code))input.choice=Number(e.code.slice(-1))
       return
     }
+    if(input.lesson&&!['KeyU','KeyF','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyE'].includes(e.code))return
     if(e.code==='KeyG'){input.goals=!input.goals;return}
-    if(e.code==='KeyJ'&&!input.build&&!input.flying&&!input.driving&&!input.carrying){
+    if(e.code==='KeyU'&&input.quick&&!input.build&&!input.driving&&!input.flying&&!input.carrying){
+      input.shop=true
+      keys.clear()
+      input.held=input.latched=input.use=auto=jump=false
+      return
+    }
+    if(e.code==='KeyJ'&&input.worldOpen&&!input.build&&!input.flying&&!input.driving&&!input.carrying){
       keys.clear()
       input.held=input.latched=input.use=jump=auto=false
       input.command=input.shop=true
@@ -129,7 +140,7 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
       keys.add(e.code)
       return
     }
-    if(e.code==='KeyB'&&!input.driving&&!input.flying){
+    if(e.code==='KeyB'&&input.towerOpen&&!input.driving&&!input.flying){
       input.build=!input.build
       input.latched=input.held=input.use=false
     }
@@ -182,11 +193,12 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
         return
       }
     }
-    if(active() && !input.driving && !input.flying && !input.build && !input.map && !input.shop && !input.feed && e.button===0){
+    if(active() && !input.summary && !input.driving && !input.flying && !input.build && !input.map && !input.shop && !input.feed && e.button===0){
       if(input.free){
         drag={x:e.clientX,y:e.clientY,moved:false}
         return
       }
+      if(input.lesson&&input.slot===0){input.latched=!input.latched;return}
       input.latched=false
       input.held=input.use=true
     }
@@ -207,12 +219,17 @@ export function controller(camera:PerspectiveCamera,canvas:HTMLCanvasElement){
   })
   camera.position.set(...p.spawn)
   camera.rotation.set(p.pitch,p.yaw,0,'YXZ')
-  const look=lookInput(camera,()=>!input.cinematic&&input.visit<0&&active()&&!input.map&&!input.shop&&!input.feed&&!input.driving,()=>input.free)
+  const look=lookInput(camera,()=>!input.summary&&!input.cinematic&&input.visit<0&&active()&&!input.map&&!input.shop&&!input.feed&&!input.driving,()=>input.free)
   let walk=movement(camera.position),inVehicle=false
   const direction=new Vector3(),up=new Vector3(0,1,0)
   const down=(code:string)=>Number(keys.has(code))
   function update(dt:number){
     if(!active())return false
+    if(input.summary){
+      keys.clear()
+      auto=jump=input.latched=input.held=input.use=false
+      return false
+    }
     if(input.cinematic)return true
     input.runFov=input.landingDip=0
     if(inVehicle&&!input.driving&&!input.flying)walk=movement(camera.position)

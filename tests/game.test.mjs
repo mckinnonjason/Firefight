@@ -253,7 +253,7 @@ test('Buy Max charges rounded prices, respects limits, and matches repeated sing
   const s=newCareer()
   s.money=90
   assert.deepEqual(purchase(s,'power',true),{count:2,cost:87})
-  assert.equal(factor(s,'power'),1.16)
+  assert.equal(factor(s,'power'),1.4)
   purchase(s,'range',true,true)
   assert.equal(tool(s).range,65)
   for(let i=1;i<tiers.length;i++)for(const stat of ['range','radius','power'])
@@ -272,7 +272,7 @@ test('district growth increases ignition and earnings, and goal awards pay once'
   assert.equal(payout(s,100,1),115)
   s.levels.contract=1
   s.levels.rescue=1
-  assert.equal(payout(s,100,1),127)
+  assert.equal(payout(s,100,1),138)
   assert.equal(rescuePay(s),345)
   assert.equal(payout(s,100,0),0)
   s.completedCalls=10
@@ -730,4 +730,72 @@ test('Cedar police workbench trains local patrols independently of other cities'
   assert.ok(stationBuy(s,i,'police','watch'))
   assert.ok(attackTime(s)>local)
   assert.equal(attackTime(s,0),remote)
+})
+
+test('the street has twelve fires and every tile belongs to exactly one local block',async()=>{
+  const {blocks,fun,terrain}=await load('data/fun')
+  const {patches}=await load('data/blaze')
+  assert.equal(blocks[0].ids.length,12)
+  assert.ok(blocks.every(b=>b.ids.length>=10&&b.ids.length<=30))
+  const ids=blocks.flatMap(b=>b.ids)
+  assert.equal(ids.length,patches.length)
+  assert.equal(new Set(ids).size,patches.length)
+  assert.ok(blocks[0].ids.every(i=>terrain[i].pay===1&&patches[i].y<1))
+  assert.ok(fun.gates.at(-1)/patches.length>=.85)
+})
+test('street auto-finish grants one bonus and funds Jumbo, with no repeated payout',async()=>{
+  const {blocks,fun}=await load('data/fun')
+  const {cityFire}=await load('fire/city')
+  const {newCareer,readBackup}=await load('meta/backup')
+  const {patches,blaze}=await load('data/blaze')
+  const s=newCareer(),fire=cityFire(new Scene())
+  fire.load(s.blaze,true,false)
+  assert.equal(fire.active().length,0)
+  fire.load(s.blaze,true,true)
+  const hits=blocks[0].ids.map(i=>({point:new Vector3().copy(patches[i]),radius:1,power:2}))
+  assert.equal(fire.cool(s,1,hits.slice(0,10)),10)
+  assert.equal(fire.cool(s,1,hits.slice(10,11)),2)
+  assert.equal(s.money,12*blaze.reward+fun.bonus)
+  assert.ok(s.money>=fun.prices[2])
+  assert.equal(fire.events.filter(e=>e.block).length,1)
+  const again=readBackup(JSON.stringify(s))
+  fire.load(again.blaze,true)
+  assert.equal(fire.cool(again,1,hits),0)
+  assert.equal(again.money,s.money)
+})
+test('new and classic careers retain their own tools and progression after a round trip',async()=>{
+  const {newCareer,readBackup}=await load('meta/backup')
+  const {tool}=await load('meta/economy')
+  const s=newCareer()
+  s.run.hard=true;s.run.helpers=3;s.run.seconds=75;s.run.usage[2]=23
+  assert.deepEqual(readBackup(JSON.stringify(s)),s)
+  assert.ok(tool(s,1).power>tool(s,0).power*1.5)
+  s.run.helpers=99
+  assert.throws(()=>readBackup(JSON.stringify(s)))
+  delete s.run
+  const old=readBackup(JSON.stringify(s))
+  assert.equal(old.run,null)
+  assert.deepEqual(tool(old,8),tiers[8])
+})
+test('six visible helpers move, acquire separate targets and leave valuable fires for players',async()=>{
+  const {helpers}=await load('core/helpers')
+  const {newCareer}=await load('meta/backup')
+  const {terrain}=await load('data/fun')
+  const {patches}=await load('data/blaze')
+  const s=newCareer(),team=helpers(new Scene())
+  s.run.helpers=6
+  let shots=[]
+  for(let i=1;i<=80;i++){shots=[];team(s,.05,i*.05,shots)}
+  assert.equal(shots.length,6)
+  assert.equal(new Set(shots.map(h=>h.point.x+','+h.point.z)).size,6)
+  for(const h of shots){
+    const i=patches.findIndex(p=>p.x===h.point.x&&p.z===h.point.z)
+    assert.ok(!terrain[i].gold&&!terrain[i].hot)
+  }
+})
+test('active pacing model reaches the final tool with no five-minute purchase drought',async()=>{
+  const {simulate}=await load('meta/pace')
+  const r=simulate()
+  assert.equal(r.tier,9)
+  assert.ok(r.gap<=r.limit)
 })
